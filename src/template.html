@@ -1,6 +1,15 @@
 <!DOCTYPE html>
 <html lang="zh">
 <head>
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-GW0Z39BCCK"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-GW0Z39BCCK');
+</script>
+
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Neon Blockfall 霓虹方块</title>
@@ -35,18 +44,33 @@ header{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .iconbtn{width:44px;height:44px;min-width:44px;min-height:44px;flex:none;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.12);color:#fff;font-size:19px;cursor:pointer;display:flex;align-items:center;justify-content:center;position:relative}
 .iconbtn:active{transform:scale(.93)}
 .iconbtn .dot{position:absolute;top:3px;right:3px;width:9px;height:9px;border-radius:50%;background:#ff4757;box-shadow:0 0 6px #ff4757}
-#scorebar{display:flex;align-items:flex-end;justify-content:center;gap:14px;margin:2px 0 4px}
-#score{font-size:44px;font-weight:900;line-height:1;text-shadow:0 0 18px rgba(255,255,255,.45);font-variant-numeric:tabular-nums}
+#scorebar{display:grid;grid-template-columns:104px 1fr 104px;justify-content:center;align-items:center;gap:10px;margin:4px 0 2px}
+#score{font-size:46px;font-weight:900;line-height:1;text-shadow:0 0 18px rgba(255,255,255,.45);font-variant-numeric:tabular-nums;text-align:center}
 #score.pop{animation:scorePop .25s}
 @keyframes scorePop{40%{transform:scale(1.18)}}
-.bestbox{text-align:center;font-size:11px;opacity:.85;line-height:1.15}
-.bestbox b{font-size:17px;display:block}
+.bestbox{display:flex;flex-direction:column;justify-content:center;min-height:58px;text-align:center;font-size:11px;line-height:1.15;background:rgba(10,10,36,.55);border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:5px 4px 6px;backdrop-filter:blur(3px)}
+.bestbox b{font-size:18px;display:block}
+#feverPips{display:flex;gap:4px;justify-content:center;margin-top:3px}
+#feverPips i{width:16px;height:7px;border-radius:99px;background:rgba(255,255,255,.18);display:block;transition:.25s}
+#feverPips i.on{background:linear-gradient(90deg,#ff9100,#ffd32a);box-shadow:0 0 9px rgba(255,145,0,.9)}
+#feverPips.full i{animation:pipPulse .5s infinite alternate}
+@keyframes pipPulse{from{filter:brightness(1)}to{filter:brightness(1.7)}}
+#goalbar{display:flex;align-items:center;gap:8px;margin:3px 2px 5px;font-size:11px;font-weight:800;text-shadow:0 1px 4px rgba(0,0,0,.7)}
+#goalTrack{flex:1;height:9px;border-radius:99px;background:rgba(8,8,30,.65);border:1px solid rgba(255,255,255,.22);overflow:hidden}
+#goalFill{height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#00e5ff,#7c4dff,#ff2ea6);box-shadow:0 0 10px rgba(0,229,255,.8);transition:width .45s cubic-bezier(.2,1.4,.4,1)}
+#goalLbl{white-space:nowrap;color:#ffe9a8}
+#hintTip{position:absolute;left:50%;top:8px;transform:translateX(-50%) translateY(-6px);z-index:8;display:flex;align-items:center;gap:6px;background:rgba(12,12,40,.88);border:1.5px solid #ffd32a;border-radius:999px;padding:5px 14px 5px 7px;font-size:14px;font-weight:900;white-space:nowrap;opacity:0;pointer-events:none;transition:.3s;box-shadow:0 6px 22px rgba(0,0,0,.5),0 0 16px rgba(255,211,42,.45)}
+#hintTip.show{opacity:1;transform:translateX(-50%)}
+#hintTip.bottom{top:auto;bottom:8px}
+#hintTip img{width:26px;height:26px;border-radius:24%}
+.coinFly{position:fixed;z-index:95;width:30px;height:30px;border-radius:50%;pointer-events:none;transition:all .65s cubic-bezier(.3,-.2,.4,1);filter:drop-shadow(0 0 8px rgba(255,211,42,.9))}
+.pill.pop{animation:scorePop .3s}
 #modebar{display:flex;gap:8px;justify-content:center;align-items:center;margin-bottom:6px;min-height:44px;flex-wrap:wrap}
 .modebtn{border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.1);color:#fff;border-radius:999px;padding:7px 16px;font-size:14px;font-weight:800;cursor:pointer;min-height:44px;min-width:44px}
 .modebtn.on{background:#fff;color:#14142b}
 #dailyInfo{font-size:13px;font-weight:700;opacity:.95}
 #boardWrap{position:relative;margin:0 auto;width:min(94vw,480px,58dvh)}
-#board{background-size:cover;background-position:center;display:grid;grid-template-columns:repeat(8,1fr);gap:3px;padding:6px;border-radius:16px;background:rgba(10,10,28,.72);border:1px solid rgba(255,255,255,.16);box-shadow:0 10px 34px rgba(0,0,0,.45),inset 0 0 24px rgba(0,0,0,.35);transition:box-shadow .3s}
+#board{background-size:cover;background-position:center;display:grid;grid-template-columns:repeat(8,1fr);gap:3px;padding:7px;border-radius:18px;background:rgba(10,10,28,.72);border:2px solid rgba(0,229,255,.45);box-shadow:0 10px 34px rgba(0,0,0,.45),0 0 22px rgba(124,77,255,.35),inset 0 0 24px rgba(0,0,0,.3);transition:box-shadow .3s}
 #board.fever{box-shadow:0 0 34px 6px rgba(255,170,0,.75),0 10px 34px rgba(0,0,0,.45);animation:feverPulse .8s infinite alternate}
 @keyframes feverPulse{from{filter:brightness(1)}to{filter:brightness(1.22)}}
 #board.shake{animation:shake .32s}
@@ -58,8 +82,14 @@ header{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .cell.willClear{filter:brightness(1.9) saturate(1.4);box-shadow:0 0 12px 2px rgba(255,255,255,.85)}
 .cell.nearMiss{animation:nearPulse .6s infinite alternate;outline:3px solid #ffd32a;outline-offset:-3px;z-index:2}
 @keyframes nearPulse{from{filter:brightness(1)}to{filter:brightness(2)}}
-.cell.justPlaced{animation:placePop .22s}
-@keyframes placePop{0%{transform:scale(.6)}60%{transform:scale(1.14)}100%{transform:scale(1)}}
+.cell.justPlaced{animation:placePop .24s}
+@keyframes placePop{0%{transform:scale(.55)}60%{transform:scale(1.16)}100%{transform:scale(1)}}
+.cell.almost{animation:almostPulse .65s infinite alternate;outline:2.5px solid rgba(255,211,42,.95);outline-offset:-2.5px;z-index:2}
+@keyframes almostPulse{from{filter:brightness(.55) saturate(.8)}to{filter:brightness(1.25) saturate(1.4);box-shadow:0 0 14px 2px rgba(255,211,42,.75)}}
+.cell.hintCell{animation:hintCellPulse .55s infinite alternate;outline:3px solid #ffd32a;outline-offset:-3px;z-index:3}
+@keyframes hintCellPulse{from{filter:brightness(.8)}to{filter:brightness(1.9);box-shadow:0 0 16px 3px rgba(255,211,42,.9)}}
+.cell.clearFlash{animation:clearFlash .38s forwards}
+@keyframes clearFlash{0%{filter:brightness(3.2) saturate(.4);transform:scale(1.12)}100%{filter:brightness(.4);transform:scale(1)}}
 #fx{position:absolute;inset:0;pointer-events:none;z-index:5}
 #banner{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:6}
 #banner span{font-size:46px;font-weight:900;text-shadow:0 0 24px currentColor;opacity:0;transform:scale(.6)}
@@ -68,8 +98,12 @@ header{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .floatTxt{position:absolute;font-weight:900;font-size:22px;text-shadow:0 2px 8px rgba(0,0,0,.6);pointer-events:none;z-index:7;animation:floatUp .9s forwards}
 @keyframes floatUp{to{transform:translateY(-52px);opacity:0}}
 #tray{display:flex;gap:10px;justify-content:center;margin:10px auto 4px;width:min(94vw,480px)}
-.slot{flex:1;height:calc(min(94vw,480px,58dvh)/3.4);max-height:118px;background:rgba(10,10,32,.55);backdrop-filter:blur(2px);border:1px dashed rgba(255,255,255,.22);border-radius:14px;display:flex;align-items:center;justify-content:center;position:relative;cursor:grab;touch-action:none}
-.slot.selected{border:2px solid #ffd32a;background:rgba(255,211,42,.14)}
+.slot{flex:1;height:calc(min(94vw,480px,58dvh)/3.4);max-height:118px;background:linear-gradient(165deg,rgba(38,34,92,.62),rgba(10,10,36,.62));backdrop-filter:blur(2px);border:1.5px solid rgba(255,255,255,.28);border-radius:16px;display:flex;align-items:center;justify-content:center;position:relative;cursor:grab;touch-action:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 6px 18px rgba(0,0,0,.35)}
+.slot.selected{border:2px solid #ffd32a;background:rgba(255,211,42,.16)}
+.slot.hintSlot{border:2.5px solid #ffd32a;animation:slotBounce .55s infinite alternate;z-index:2}
+@keyframes slotBounce{from{box-shadow:0 0 6px rgba(255,211,42,.4)}to{box-shadow:0 0 22px rgba(255,211,42,.95)}}
+.slot.dealIn .mini{animation:dealIn .38s cubic-bezier(.2,1.6,.4,1) backwards}
+@keyframes dealIn{from{transform:translateY(26px) scale(.5);opacity:0}to{transform:none;opacity:1}}
 .slot.dead{opacity:.38;filter:grayscale(.7)}
 .slot.empty{opacity:.35}
 .mini{display:grid;gap:2px;pointer-events:none}
@@ -89,7 +123,7 @@ header{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .modal{position:fixed;inset:0;background:rgba(6,6,20,.68);display:none;align-items:center;justify-content:center;z-index:80;padding:16px}
 .modal.open{display:flex}
 .panel{background:linear-gradient(165deg,rgba(35,35,74,.96),rgba(16,16,40,.97));border:1px solid rgba(255,255,255,.25);border-radius:22px;padding:20px 18px;width:min(94vw,420px);max-height:88dvh;overflow-y:auto;box-shadow:0 24px 60px rgba(0,0,0,.6);animation:panelIn .28s;text-align:center}
-@keyframes panelIn{from{transform:scale(.85) translateY(24px);opacity:0}}
+@keyframes panelIn{from{transform:translateY(24px);opacity:0}}
 .panel h2{margin:0 0 4px;font-size:26px}
 .panel .big{font-size:56px;line-height:1.1}
 .panel .sub{opacity:.85;font-size:14px;margin:4px 0 12px}
@@ -148,14 +182,16 @@ header{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
   <div id="scorebar">
     <div class="bestbox"><span id="bestLbl">最高</span><b id="best">0</b></div>
     <div id="score">0</div>
-    <div class="bestbox"><span id="streakLbl">连击</span><b id="streak">—</b></div>
+    <div class="bestbox"><span id="streakLbl">连击</span><b id="streak">—</b><div id="feverPips"><i></i><i></i><i></i></div></div>
   </div>
+  <div id="goalbar"><img class="icimg sm" data-icon="target" alt=""><div id="goalTrack"><div id="goalFill"></div></div><span id="goalLbl"></span></div>
   <div id="modebar">
     <button class="modebtn on" id="modeEndless"><img class="icimg" data-icon="refresh" alt=""> <span data-i18n="endless">无尽</span></button>
     <button class="modebtn" id="modeDaily"><img class="icimg" data-icon="calendar" alt=""> <span data-i18n="daily">每日</span></button>
     <span id="dailyInfo"></span>
   </div>
   <div id="boardWrap">
+    <div id="hintTip"><img data-icon="mascot" alt=""><span id="hintTxt"></span></div>
     <div id="board"></div>
     <canvas id="fx"></canvas>
     <div id="banner"><span></span></div>
