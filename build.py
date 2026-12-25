@@ -18,6 +18,9 @@ def build(default_lang, out_rel):
     art = read("assets/art.json")
     html = html.replace("/*__ART__*/", "window.__ART=" + art + ";")
     html = html.replace("/*__UI__*/", ui)
+    if default_lang != "zh":  # CrazyGames包不带自站GA4
+        import re as _re
+        html = _re.sub(r"<!-- Google tag.*?gtag\('config'.*?</script>\n", "", html, flags=_re.S)
     out = os.path.join(ROOT, out_rel)
     os.makedirs(os.path.dirname(out), exist_ok=True)
     with open(out, "w", encoding="utf-8") as f:
