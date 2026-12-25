@@ -28,6 +28,7 @@ function afterPlace(ev, trayIdx, x, y) {
     track('line_clear', { lines: ev.lines, multi: ev.lines >= 2 ? 1 : 0, streak: ev.streak, fever: ev.fever ? 1 : 0, score: state.score });
     if (ev.feverStart) track('fever', { score: state.score });
     save.stats.totalClears++; save.stats.totalLines += ev.lines;
+    save.stats.maxStreak = Math.max(save.stats.maxStreak || 0, ev.streak);
     save.stats.maxMulti = Math.max(save.stats.maxMulti, ev.lines);
     if (ev.feverStart) save.stats.totalFever++;
   }
@@ -229,6 +230,7 @@ slotEls.forEach(function (el, idx) {
     if (state.over) return;
     if (armedProp === 'rotate') {
       if (!state.tray[idx]) return;
+      if (L.isRotationSymmetric(state.tray[idx].piece)) { toast(t('rotateSame')); SFX.pop(); return; }
       if (!spend(PROP_COST.rotate)) { armedProp = null; renderProps(); return; }
       L.propRotate(state, idx);
       armedProp = null; SFX.pop(); saveProgress(); renderAll();
@@ -282,6 +284,9 @@ boardEl.addEventListener('pointerdown', function (e) {
   var bx = Math.floor(p.fx), by = Math.floor(p.fy);
   if (bx < 0 || by < 0 || bx >= 8 || by >= 8) return;
   if (armedProp === 'clearRow') {
+    var rowHas = false;
+    for (var rx = 0; rx < 8; rx++) if (state.board[by * 8 + rx]) rowHas = true;
+    if (!rowHas) { toast(t('emptyRow')); SFX.pop(); return; }
     if (!spend(PROP_COST.clearRow)) { armedProp = null; renderProps(); return; }
     var cleared = L.propClearRow(state, by);
     armedProp = null;
@@ -359,8 +364,14 @@ $('btnSkin').addEventListener('click', function () { audio(); renderSkins(); ope
 $('btnAch').addEventListener('click', function () { audio(); renderAch(); openModal('modalAch'); });
 $('btnDaily').addEventListener('click', function () { audio(); renderDaily(); openModal('modalDaily'); });
 $('btnStartDaily').addEventListener('click', function () { closeModal('modalDaily'); newGame('daily'); });
-$('modeEndless').addEventListener('click', function () { if (state.mode !== 'endless') newGame('endless'); });
-$('modeDaily').addEventListener('click', function () { if (state.mode !== 'daily') { renderDaily(); openModal('modalDaily'); } });
+$('modeEndless').addEventListener('click', function () { if (state.mode !== 'endless' || state.over) { closeModal('modalOver'); newGame('endless'); } });
+$('modeDaily').addEventListener('click', function () { if (state.mode !== 'daily' || state.over) { renderDaily(); openModal('modalDaily'); } });
+document.addEventListener('keydown', function (e) {
+  if (e.key !== 'Escape') return;
+  var open = document.querySelectorAll('.modal.open');
+  if (open.length) { open[open.length - 1].classList.remove('open'); return; }
+  if (armedProp || selected >= 0) { armedProp = null; selected = -1; renderProps(); renderTray(); renderBoard(); }
+});
 $('btnSound').addEventListener('click', function () {
   save.sound = !save.sound; persist(); applyI18n(); if (save.sound) SFX.pop();
 });
@@ -420,6 +431,9 @@ window.__gameState = function () {
     tray: state.tray.map(function (s) { return s ? { name: s.piece.name, cells: s.piece.cells, color: s.color } : null; }),
     skin: save.skin, ownedSkins: save.ownedSkins.slice(), achievements: save.achievements.slice(),
     dailyStreak: save.dailyStreak, lastDailyDone: save.lastDailyDone, lang: lang,
+    achTotal: ACH.length, skinFx: skin().shape, skinWave: skin().wave,
+    telemetry: { queue: tq.length, fails: telFails, retryInMs: Math.max(0, telNextRetryAt - Date.now()) },
+    serialized: L.serialize(state),
     unlockTotal: SKINS.length + ACH.length + PROPS.length
   };
 };

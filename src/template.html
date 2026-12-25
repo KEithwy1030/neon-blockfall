@@ -11,11 +11,11 @@ html,body{margin:0;padding:0;height:100%;overscroll-behavior:none}
 body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;color:#fff;overflow:hidden;touch-action:none}
 #bg{position:fixed;inset:0;z-index:0;transition:background .5s}
 #app{position:relative;z-index:1;max-width:480px;margin:0 auto;height:100dvh;display:flex;flex-direction:column;padding:8px 10px calc(8px + env(safe-area-inset-bottom))}
-header{display:flex;align-items:center;gap:6px}
-.logo{font-weight:900;font-size:15px;letter-spacing:.5px;text-shadow:0 0 12px rgba(0,229,255,.8);white-space:nowrap}
+header{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.logo{font-weight:900;font-size:15px;letter-spacing:.5px;text-shadow:0 0 12px rgba(0,229,255,.8);white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .spacer{flex:1}
-.pill{display:flex;align-items:center;gap:4px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:5px 8px;font-weight:800;font-size:13px;min-height:34px}
-.iconbtn{width:36px;height:38px;flex:none;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.12);color:#fff;font-size:19px;cursor:pointer;display:flex;align-items:center;justify-content:center;position:relative}
+.pill{display:flex;align-items:center;gap:4px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:5px 10px;font-weight:800;font-size:13px;min-height:44px;flex:none}
+.iconbtn{width:44px;height:44px;min-width:44px;min-height:44px;flex:none;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.12);color:#fff;font-size:19px;cursor:pointer;display:flex;align-items:center;justify-content:center;position:relative}
 .iconbtn:active{transform:scale(.93)}
 .iconbtn .dot{position:absolute;top:3px;right:3px;width:9px;height:9px;border-radius:50%;background:#ff4757;box-shadow:0 0 6px #ff4757}
 #scorebar{display:flex;align-items:flex-end;justify-content:center;gap:14px;margin:2px 0 4px}
@@ -24,8 +24,8 @@ header{display:flex;align-items:center;gap:6px}
 @keyframes scorePop{40%{transform:scale(1.18)}}
 .bestbox{text-align:center;font-size:11px;opacity:.85;line-height:1.15}
 .bestbox b{font-size:17px;display:block}
-#modebar{display:flex;gap:8px;justify-content:center;align-items:center;margin-bottom:6px;min-height:34px}
-.modebtn{border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.1);color:#fff;border-radius:999px;padding:7px 16px;font-size:14px;font-weight:800;cursor:pointer;min-height:36px}
+#modebar{display:flex;gap:8px;justify-content:center;align-items:center;margin-bottom:6px;min-height:44px;flex-wrap:wrap}
+.modebtn{border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.1);color:#fff;border-radius:999px;padding:7px 16px;font-size:14px;font-weight:800;cursor:pointer;min-height:44px;min-width:44px}
 .modebtn.on{background:#fff;color:#14142b}
 #dailyInfo{font-size:13px;font-weight:700;opacity:.95}
 #boardWrap{position:relative;margin:0 auto;width:min(94vw,480px,58dvh)}
@@ -59,7 +59,7 @@ header{display:flex;align-items:center;gap:6px}
 .mini div{border-radius:22%;box-shadow:inset 0 -2px 0 rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.35)}
 #ghost{position:fixed;z-index:50;pointer-events:none;display:none;filter:drop-shadow(0 8px 14px rgba(0,0,0,.5))}
 #props{display:flex;gap:8px;justify-content:center;margin:6px auto 0;width:min(94vw,480px)}
-.prop{flex:1;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.12);color:#fff;border-radius:14px;padding:6px 2px 5px;cursor:pointer;font-size:12px;font-weight:800;line-height:1.25;min-height:52px}
+.prop{flex:1;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.12);color:#fff;border-radius:14px;padding:6px 2px 5px;cursor:pointer;font-size:12px;font-weight:800;line-height:1.25;min-height:56px;min-width:44px}
 .prop .ic{font-size:21px;display:block}
 .prop .cost{color:#ffd32a;font-size:12px}
 .prop:active{transform:scale(.94)}
@@ -76,16 +76,16 @@ header{display:flex;align-items:center;gap:6px}
 .panel h2{margin:0 0 4px;font-size:26px}
 .panel .big{font-size:56px;line-height:1.1}
 .panel .sub{opacity:.85;font-size:14px;margin:4px 0 12px}
-.bigbtn{display:block;width:100%;border:none;border-radius:16px;padding:15px;font-size:19px;font-weight:900;cursor:pointer;margin:8px 0;color:#14142b;background:linear-gradient(180deg,#ffe259,#ffa751);box-shadow:0 6px 0 #c77414}
+.bigbtn{display:block;width:100%;min-height:52px;border:none;border-radius:16px;padding:15px;font-size:19px;font-weight:900;cursor:pointer;margin:8px 0;color:#14142b;background:linear-gradient(180deg,#ffe259,#ffa751);box-shadow:0 6px 0 #c77414}
 .bigbtn:active{transform:translateY(3px);box-shadow:0 2px 0 #c77414}
-.ghostbtn{display:block;width:100%;border:1px solid rgba(255,255,255,.35);border-radius:16px;padding:12px;font-size:16px;font-weight:800;cursor:pointer;margin:8px 0;color:#fff;background:rgba(255,255,255,.1)}
+.ghostbtn{display:block;width:100%;min-height:48px;border:1px solid rgba(255,255,255,.35);border-radius:16px;padding:12px;font-size:16px;font-weight:800;cursor:pointer;margin:8px 0;color:#fff;background:rgba(255,255,255,.1)}
 .ghostbtn:active{transform:scale(.97)}
 .statgrid{display:flex;gap:8px;margin:12px 0}
 .statgrid div{flex:1;background:rgba(255,255,255,.09);border-radius:14px;padding:9px 2px}
 .statgrid b{font-size:21px;display:block}
 .statgrid span{font-size:11px;opacity:.8}
 .skingrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}
-.skincard{border:2px solid rgba(255,255,255,.2);border-radius:16px;padding:10px 4px;cursor:pointer;background:rgba(255,255,255,.06)}
+.skincard{border:2px solid rgba(255,255,255,.2);border-radius:16px;padding:10px 4px;cursor:pointer;background:rgba(255,255,255,.06);min-height:44px}
 .skincard.on{border-color:#ffd32a;box-shadow:0 0 14px rgba(255,211,42,.5)}
 .skincard .sw{display:flex;gap:3px;justify-content:center;margin-bottom:6px}
 .skincard .sw i{width:16px;height:16px;border-radius:4px;display:block}
@@ -98,11 +98,21 @@ header{display:flex;align-items:center;gap:6px}
 .achrow.done{outline:1px solid rgba(255,211,42,.6)}
 .achrow .rw{color:#ffd32a;font-weight:800;font-size:13px;white-space:nowrap}
 .setrow{display:flex;justify-content:space-between;align-items:center;padding:10px 4px;font-weight:800;font-size:15px}
-.switch{width:54px;height:30px;border-radius:999px;background:rgba(255,255,255,.2);position:relative;cursor:pointer;border:none;flex:none}
-.switch::after{content:'';position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s}
-.switch.on{background:#2ed573}.switch.on::after{left:27px}
+.switch{width:64px;height:44px;min-width:64px;min-height:44px;border-radius:999px;background:rgba(255,255,255,.2);position:relative;cursor:pointer;border:none;flex:none}
+.switch::after{content:'';position:absolute;top:10px;left:4px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s}
+.switch.on{background:#2ed573}.switch.on::after{left:36px}
 .closeX{float:right}
 @media (max-height:700px){#score{font-size:34px}.logo{font-size:15px}}
+#btnLang{font-size:14px;font-weight:800}
+/* 窄屏顶栏两行：第一行标题+金币，第二行 5 个图标按钮均分，英文长标题也不横溢、图标不被裁 */
+@media (max-width:520px){
+  header{gap:6px}
+  .logo{order:1;flex:1 1 auto}
+  header .pill{order:2;margin-left:auto}
+  .spacer{display:none}
+  header::after{content:'';order:3;flex-basis:100%;height:0}
+  header .iconbtn{order:4;flex:1 1 0}
+}
 </style>
 </head>
 <body>

@@ -16,6 +16,7 @@ var I18N = {
     combo2:'双线连击 ×2!', combo3:'三线连击 ×3!', combo4:'四线爆发 ×5!', fever:'🔥 FEVER!',
     clearRow:'清一行', reroll:'换一批', rotate:'旋转', undo:'撤销',
     tapRow:'👆 点一行清除', tapPiece:'👆 点一块旋转', notEnough:'🪙 不够啦', noUndo:'没有可撤销的',
+    emptyRow:'这一行是空的，不扣币', rotateSame:'这块旋转后不变，不扣币',
     shareOk:'奖励到账！🎁', shareCancel:'分享取消，未发奖', shareCap:'今日分享奖励已领完',
     copied:'链接已复制，奖励到账！🎁', rescueHint:'💡 试试救援道具！', dailySub:'全球同一副牌，打到 600 分达标',
     achUnlock:'成就解锁', owned:'使用中', use:'使用', freeReroll:'分享免费换一批', locked:'未解锁',
@@ -28,6 +29,7 @@ var I18N = {
     combo2:'DOUBLE ×2!', combo3:'TRIPLE ×3!', combo4:'QUAD ×5!', fever:'🔥 FEVER!',
     clearRow:'Clear Row', reroll:'New Set', rotate:'Rotate', undo:'Undo',
     tapRow:'👆 Tap a row to clear', tapPiece:'👆 Tap a block to rotate', notEnough:'🪙 Not enough coins', noUndo:'Nothing to undo',
+    emptyRow:'That row is empty — no coins charged', rotateSame:'Rotating this block changes nothing — no charge',
     shareOk:'Reward claimed! 🎁', shareCancel:'Share cancelled — no reward', shareCap:'Daily share rewards used up',
     copied:'Link copied — reward claimed! 🎁', rescueHint:'💡 Try a rescue tool!', dailySub:'Same deal for everyone today — reach 600',
     achUnlock:'Achievement', owned:'Equipped', use:'Equip', freeReroll:'Share for a free New Set', locked:'Locked',
@@ -37,22 +39,22 @@ var lang = params.get('lang') || null;
 
 // ---------- 皮肤（12 套真切换：色板+背景+粒子形状） ----------
 var SKINS = [
-  { id:'neon',   zh:'霓虹', en:'Neon',   price:0,    shape:'square', bg:'linear-gradient(160deg,#0b0b2a,#1b0f3a 55%,#0a2a3a)', colors:['#00e5ff','#ff2ea6','#ffe600','#00ff87','#ff6b00','#7c4dff','#00b0ff','#ff1744'] },
-  { id:'candy',  zh:'糖果', en:'Candy',  price:200,  shape:'circle', bg:'linear-gradient(160deg,#3a0f2e,#5c1440 55%,#2e1a5c)', colors:['#ff8fab','#ffb3c6','#ffd6a5','#fdffb6','#caffbf','#9bf6ff','#a0c4ff','#ffc6ff'] },
-  { id:'wood',   zh:'木纹', en:'Wood',   price:300,  shape:'chip',   bg:'linear-gradient(160deg,#241407,#3d2410 55%,#1c1206)', colors:['#c68b4e','#a9713a','#e0aa6e','#8a5a2b','#d9a05b','#b57e42','#96602f','#e8bc84'] },
-  { id:'ocean',  zh:'深海', en:'Ocean',  price:400,  shape:'circle', bg:'linear-gradient(160deg,#02182b,#04304d 55%,#012a33)', colors:['#00c2ff','#0091ea','#00e5c0','#40c4ff','#18ffff','#2979ff','#64ffda','#00bfa5'] },
-  { id:'sunset', zh:'落日', en:'Sunset', price:500,  shape:'square', bg:'linear-gradient(160deg,#2b0a2e,#57153c 55%,#7a2a12)', colors:['#ff9e00','#ff6d00','#ff3d68','#ffea00','#ff8a65','#f50057','#ffb300','#ff5252'] },
-  { id:'forest', zh:'森林', en:'Forest', price:600,  shape:'chip',   bg:'linear-gradient(160deg,#071a0d,#12351c 55%,#0a2415)', colors:['#69f0ae','#00c853','#b2ff59','#64dd17','#aeea00','#00e676','#ccff90','#76ff03'] },
-  { id:'grape',  zh:'葡萄', en:'Grape',  price:800,  shape:'circle', bg:'linear-gradient(160deg,#1a0533,#32065c 55%,#1e0a45)', colors:['#b388ff','#7c4dff','#ea80fc','#d500f9','#8c9eff','#651fff','#e040fb','#536dfe'] },
-  { id:'gold',   zh:'鎏金', en:'Gold',   price:1000, shape:'square', bg:'linear-gradient(160deg,#1c1402,#3a2a05 55%,#241a02)', colors:['#ffd700','#ffb300','#ffecb3','#ffca28','#ffe082','#f9a825','#fff176','#ff8f00'] },
-  { id:'ice',    zh:'冰晶', en:'Ice',    price:1200, shape:'square', bg:'linear-gradient(160deg,#0a1e33,#123a5c 55%,#0d2b45)', colors:['#e1f5fe','#b3e5fc','#81d4fa','#4fc3f7','#e0f7fa','#b2ebf2','#80deea','#ffffff'] },
-  { id:'lava',   zh:'熔岩', en:'Lava',   price:1500, shape:'chip',   bg:'linear-gradient(160deg,#1a0500,#3d0d00 55%,#260800)', colors:['#ff3d00','#ff6e40','#ff9100','#dd2c00','#ffab40','#e65100','#ff5722','#bf360c'] },
-  { id:'mono',   zh:'极简', en:'Mono',   price:1800, shape:'square', bg:'linear-gradient(160deg,#101014,#1e1e26 55%,#141419)', colors:['#f5f5f5','#cfcfcf','#9e9e9e','#ffffff','#bdbdbd','#e0e0e0','#8d8d8d','#fafafa'] },
-  { id:'rainbow',zh:'彩虹', en:'Rainbow',price:2500, shape:'circle', bg:'linear-gradient(160deg,#14082e,#2a0f45 55%,#082a2e)', colors:['#ff1744','#ff9100','#ffea00','#00e676','#00b0ff','#7c4dff','#ff2ea6','#00e5c0'] }
+  { id:'neon',   zh:'霓虹', en:'Neon',   price:0,    shape:'square', wave:'sine', pitch:1, bg:'linear-gradient(160deg,#0b0b2a,#1b0f3a 55%,#0a2a3a)', colors:['#00e5ff','#ff2ea6','#ffe600','#00ff87','#ff6b00','#7c4dff','#00b0ff','#ff1744'] },
+  { id:'candy',  zh:'糖果', en:'Candy',  price:120,  shape:'circle', wave:'triangle', pitch:1.25, bg:'linear-gradient(160deg,#3a0f2e,#5c1440 55%,#2e1a5c)', colors:['#ff8fab','#ffb3c6','#ffd6a5','#fdffb6','#caffbf','#9bf6ff','#a0c4ff','#ffc6ff'] },
+  { id:'wood',   zh:'木纹', en:'Wood',   price:300,  shape:'chip', wave:'triangle', pitch:0.6,   bg:'linear-gradient(160deg,#241407,#3d2410 55%,#1c1206)', colors:['#c68b4e','#a9713a','#e0aa6e','#8a5a2b','#d9a05b','#b57e42','#96602f','#e8bc84'] },
+  { id:'ocean',  zh:'深海', en:'Ocean',  price:400,  shape:'drop', wave:'sine', pitch:0.8, bg:'linear-gradient(160deg,#02182b,#04304d 55%,#012a33)', colors:['#00c2ff','#0091ea','#00e5c0','#40c4ff','#18ffff','#2979ff','#64ffda','#00bfa5'] },
+  { id:'sunset', zh:'落日', en:'Sunset', price:500,  shape:'diamond', wave:'sawtooth', pitch:0.9, bg:'linear-gradient(160deg,#2b0a2e,#57153c 55%,#7a2a12)', colors:['#ff9e00','#ff6d00','#ff3d68','#ffea00','#ff8a65','#f50057','#ffb300','#ff5252'] },
+  { id:'forest', zh:'森林', en:'Forest', price:600,  shape:'chip', wave:'triangle', pitch:0.75,   bg:'linear-gradient(160deg,#071a0d,#12351c 55%,#0a2415)', colors:['#69f0ae','#00c853','#b2ff59','#64dd17','#aeea00','#00e676','#ccff90','#76ff03'] },
+  { id:'grape',  zh:'葡萄', en:'Grape',  price:800,  shape:'circle', wave:'sine', pitch:1.12, bg:'linear-gradient(160deg,#1a0533,#32065c 55%,#1e0a45)', colors:['#b388ff','#7c4dff','#ea80fc','#d500f9','#8c9eff','#651fff','#e040fb','#536dfe'] },
+  { id:'gold',   zh:'鎏金', en:'Gold',   price:1000, shape:'star', wave:'triangle', pitch:1.5, bg:'linear-gradient(160deg,#1c1402,#3a2a05 55%,#241a02)', colors:['#ffd700','#ffb300','#ffecb3','#ffca28','#ffe082','#f9a825','#fff176','#ff8f00'] },
+  { id:'ice',    zh:'冰晶', en:'Ice',    price:1200, shape:'diamond', wave:'sine', pitch:1.8, bg:'linear-gradient(160deg,#0a1e33,#123a5c 55%,#0d2b45)', colors:['#e1f5fe','#b3e5fc','#81d4fa','#4fc3f7','#e0f7fa','#b2ebf2','#80deea','#ffffff'] },
+  { id:'lava',   zh:'熔岩', en:'Lava',   price:1500, shape:'chip', wave:'sawtooth', pitch:0.5,   bg:'linear-gradient(160deg,#1a0500,#3d0d00 55%,#260800)', colors:['#ff3d00','#ff6e40','#ff9100','#dd2c00','#ffab40','#e65100','#ff5722','#bf360c'] },
+  { id:'mono',   zh:'极简', en:'Mono',   price:1800, shape:'square', wave:'square', pitch:0.9, bg:'linear-gradient(160deg,#101014,#1e1e26 55%,#141419)', colors:['#f5f5f5','#cfcfcf','#9e9e9e','#ffffff','#bdbdbd','#e0e0e0','#8d8d8d','#fafafa'] },
+  { id:'rainbow',zh:'彩虹', en:'Rainbow',price:2500, shape:'star', wave:'sine', pitch:1.33, bg:'linear-gradient(160deg,#14082e,#2a0f45 55%,#082a2e)', colors:['#ff1744','#ff9100','#ffea00','#00e676','#00b0ff','#7c4dff','#ff2ea6','#00e5c0'] }
 ];
 function skin() { return SKINS.filter(function (s) { return s.id === save.skin; })[0] || SKINS[0]; }
 
-// ---------- 成就（14 个真判定） ----------
+// ---------- 成就（20 个真判定） ----------
 var ACH = [
   { id:'firstClear', ic:'✨', zh:'第一次消除', en:'First Clear', reward:10, check:function (c) { return c.stats.totalClears >= 1; } },
   { id:'multi2', ic:'💥', zh:'双线连击', en:'Double Line', reward:20, check:function (c) { return c.stats.maxMulti >= 2; } },
@@ -68,7 +70,12 @@ var ACH = [
   { id:'sign7', ic:'🌈', zh:'连签 7 天', en:'7-Day Streak', reward:200, check:function (c) { return c.dailyStreak >= 7; } },
   { id:'revive1', ic:'💖', zh:'复活一次', en:'Revive Once', reward:20, check:function (c) { return c.stats.totalRevives >= 1; } },
   { id:'lines100', ic:'🧱', zh:'累计消除 100 线', en:'100 Lines Total', reward:80, check:function (c) { return c.stats.totalLines >= 100; } },
-  { id:'skins3', ic:'🎨', zh:'拥有 3 套皮肤', en:'Own 3 Skins', reward:60, check:function (c) { return c.ownedSkins.length >= 3; } }
+  { id:'skins3', ic:'🎨', zh:'拥有 3 套皮肤', en:'Own 3 Skins', reward:60, check:function (c) { return c.ownedSkins.length >= 3; } },
+  { id:'fever3', ic:'🌋', zh:'累计 3 次 FEVER', en:'3 Fevers Total', reward:80, check:function (c) { return c.stats.totalFever >= 3; } },
+  { id:'streak5', ic:'⚡', zh:'连击 5 连消', en:'5-Clear Streak', reward:90, check:function (c) { return (c.stats.maxStreak || 0) >= 5; } },
+  { id:'lines300', ic:'🏗️', zh:'累计消除 300 线', en:'300 Lines Total', reward:200, check:function (c) { return c.stats.totalLines >= 300; } },
+  { id:'daily3', ic:'🗓️', zh:'每日挑战达标 3 次', en:'Daily Complete ×3', reward:120, check:function (c) { return c.stats.dailyDoneCount >= 3; } },
+  { id:'skins6', ic:'👗', zh:'拥有 6 套皮肤', en:'Own 6 Skins', reward:150, check:function (c) { return c.ownedSkins.length >= 6; } }
 ];
 
 // ---------- 存档 ----------
@@ -77,7 +84,7 @@ function defaultSave() {
   return { coins: 100, best: 0, skin: 'neon', ownedSkins: ['neon'], achievements: [],
     sound: true, vibrate: true, lang: null, dailyStreak: 0, lastDailyDone: null,
     dailyDoneCount: 0, dailyBest: {}, shareDay: null, shareUsed: {},
-    stats: { totalClears: 0, totalLines: 0, maxMulti: 0, totalFever: 0, totalRevives: 0, dailyDoneCount: 0 },
+    stats: { totalClears: 0, totalLines: 0, maxMulti: 0, totalFever: 0, totalRevives: 0, dailyDoneCount: 0, maxStreak: 0 },
     inProgress: null, mode: 'endless' };
 }
 var save = defaultSave();
@@ -85,10 +92,14 @@ try {
   var raw = localStorage.getItem(SAVE_KEY);
   if (raw) { var parsed = JSON.parse(raw); if (parsed && typeof parsed === 'object') save = Object.assign(defaultSave(), parsed); }
 } catch (e) { save = defaultSave(); }
-if (!save.stats) save.stats = defaultSave().stats;
-if (!lang) lang = save.lang || DEFAULT_LANG;
-if (lang !== 'zh' && lang !== 'en') lang = DEFAULT_LANG;
+save.stats = Object.assign(defaultSave().stats, save.stats || {});
+// ?lang 只在首次（无已存偏好）生效并落盘；已有偏好时参数不覆盖，显式切换按钮才改
+var langFromParam = false;
+if (save.lang === 'zh' || save.lang === 'en') lang = save.lang;
+else if (lang === 'zh' || lang === 'en') langFromParam = true;
+else lang = DEFAULT_LANG;
 function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
+if (langFromParam) { save.lang = lang; persist(); }
 function t(k) { return (I18N[lang] && I18N[lang][k]) || I18N.en[k] || k; }
 
 // ---------- 埋点（照 cozy-cat-cafe telemetry.ts 模式，失败静默） ----------
@@ -97,40 +108,65 @@ var SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.' +
   'eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhycWx5ZnN2aGp2Z2dud2tzYmJzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5MjAxMTUsImV4cCI6MjExMjQ5NjExNX0.' +
   'AEoTOytPuABEEOxeNewt5uNFExSm9HxKrExr49FlKE4';
 var IS_TEST = params.get('test') === '1' || /localhost|127\.0\.0\.1/.test(location.hostname);
+var TQ_CAP = 60; // 队列上限：断网久了丢最旧，不无限堆积
 var tq = [];
 try { tq = JSON.parse(localStorage.getItem('neon-blockfall:tq') || '[]'); } catch (e) { tq = []; }
+if (!Array.isArray(tq)) tq = [];
+if (tq.length > TQ_CAP) tq = tq.slice(-TQ_CAP);
+var telFails = 0, telNextRetryAt = 0, telTimer = 0;
 function track(type, data) {
   try {
     var payload = Object.assign({ v: '0.1.0', lang: lang, ts: Date.now() }, data || {});
     if (IS_TEST) payload.test = 1;
     tq.push({ type: type, payload: payload });
-    if (tq.length > 200) tq = tq.slice(-200);
+    if (tq.length > TQ_CAP) tq = tq.slice(-TQ_CAP);
     localStorage.setItem('neon-blockfall:tq', JSON.stringify(tq));
     flushTelemetry();
   } catch (e) {}
 }
 var flushing = false;
 function flushTelemetry() {
+  // 指数退避：失败后 4s→8s→…→封顶 5min，退避期内新事件只入队不发请求，杜绝重试刷屏
   if (flushing || !tq.length || !navigator.onLine) return;
+  var wait = telNextRetryAt - Date.now();
+  if (wait > 0) {
+    if (!telTimer) telTimer = setTimeout(function () { telTimer = 0; flushTelemetry(); }, wait);
+    return;
+  }
   flushing = true;
-  var batch = tq.slice(0, 20);
+  var batch = tq.slice(0, 10);
   var sends = batch.map(function (ev) {
+    var ctrl = null, timer = 0;
+    try { ctrl = new AbortController(); timer = setTimeout(function () { ctrl.abort(); }, 8000); } catch (e) {}
     return fetch(TELEMETRY_ENDPOINT, {
-      method: 'POST', keepalive: true,
+      method: 'POST', keepalive: true, signal: ctrl ? ctrl.signal : undefined,
       headers: { 'Content-Type': 'application/json', apikey: SUPABASE_ANON_KEY,
                  Authorization: 'Bearer ' + SUPABASE_ANON_KEY, Prefer: 'return=minimal' },
       body: JSON.stringify({ site: 'neon-blockfall', path: '/telemetry/' + ev.type,
         referer: JSON.stringify(ev.payload).slice(0, 500) })
-    }).then(function (r) { if (!r.ok) throw new Error(r.status); });
+    }).then(function (r) { clearTimeout(timer); if (!r.ok) throw new Error(r.status); return ev; },
+            function (err) { clearTimeout(timer); throw err; });
   });
-  Promise.all(sends).then(function () {
-    tq = tq.slice(batch.length);
+  Promise.allSettled(sends).then(function (results) {
+    var failed = 0;
+    results.forEach(function (r, i) {
+      if (r.status === 'fulfilled') { var ix = tq.indexOf(batch[i]); if (ix >= 0) tq.splice(ix, 1); }
+      else failed++;
+    });
     try { localStorage.setItem('neon-blockfall:tq', JSON.stringify(tq)); } catch (e) {}
     flushing = false;
-    if (tq.length) flushTelemetry();
-  }).catch(function () { flushing = false; });
+    if (failed) {
+      telFails++;
+      var backoff = Math.min(300000, 4000 * Math.pow(2, telFails - 1));
+      telNextRetryAt = Date.now() + backoff + Math.floor(Math.random() * 1000);
+      if (!telTimer) telTimer = setTimeout(function () { telTimer = 0; flushTelemetry(); }, backoff + 1000);
+    } else {
+      telFails = 0; telNextRetryAt = 0;
+      if (tq.length) flushTelemetry();
+    }
+  });
 }
-window.addEventListener('online', flushTelemetry);
+window.addEventListener('online', function () { telNextRetryAt = 0; flushTelemetry(); });
 
 // ---------- 音效（WebAudio 合成，首次交互初始化） ----------
 var AC = null;
@@ -155,8 +191,9 @@ var SFX = {
   place: function () { tone(180, 0.09, 'triangle', 0.22, 0, 90); },
   invalid: function () { tone(140, 0.14, 'square', 0.07); },
   clear: function (lines, streak) {
-    var base = 440 * Math.pow(2, Math.min(streak, 8) / 6);
-    for (var i = 0; i < Math.min(lines + 2, 6); i++) tone(base * Math.pow(2, i * 2 / 12), 0.16, 'sine', 0.16, i * 0.055);
+    var sk = skin(); // 音色随皮肤：波形+音高倍率真差异
+    var base = 440 * (sk.pitch || 1) * Math.pow(2, Math.min(streak, 8) / 6);
+    for (var i = 0; i < Math.min(lines + 2, 6); i++) tone(base * Math.pow(2, i * 2 / 12), 0.16, sk.wave || 'sine', sk.wave === 'sawtooth' || sk.wave === 'square' ? 0.07 : 0.16, i * 0.055);
   },
   fever: function () { for (var i = 0; i < 8; i++) tone(523 * Math.pow(2, i / 6), 0.2, 'sawtooth', 0.06, i * 0.06); },
   coin: function () { tone(1320, 0.1, 'sine', 0.12); tone(1760, 0.16, 'sine', 0.12, 0.07); },
@@ -337,7 +374,8 @@ function burst(cellsIdx, intensity) {
       var a = Math.random() * Math.PI * 2, sp = (0.6 + Math.random() * 2.2) * intensity * devicePixelRatio;
       particles.push({ x: cx, y: cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 1.2 * devicePixelRatio,
         life: 1, decay: 0.016 + Math.random() * 0.02, size: (3 + Math.random() * 6) * devicePixelRatio,
-        color: color, shape: sk.shape, rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 0.3 });
+        color: color, shape: sk.shape, rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 0.3,
+        grav: sk.shape === 'drop' ? 0.16 : sk.shape === 'circle' ? 0.035 : sk.shape === 'star' ? 0.05 : 0.09 });
     }
   });
   if (particles.length > 900) particles = particles.slice(-900);
@@ -347,10 +385,28 @@ function fxLoop() {
   fxCtx.clearRect(0, 0, fx.width, fx.height);
   particles = particles.filter(function (p) { return p.life > 0; });
   particles.forEach(function (p) {
-    p.x += p.vx; p.y += p.vy; p.vy += 0.09 * devicePixelRatio; p.life -= p.decay; p.rot += p.vr;
+    p.x += p.vx; p.y += p.vy; p.vy += (p.grav || 0.09) * devicePixelRatio; p.life -= p.decay; p.rot += p.vr;
     fxCtx.globalAlpha = Math.max(0, p.life);
     fxCtx.fillStyle = p.color;
     if (p.shape === 'circle') { fxCtx.beginPath(); fxCtx.arc(p.x, p.y, p.size / 2, 0, 6.29); fxCtx.fill(); }
+    else if (p.shape === 'star' || p.shape === 'diamond' || p.shape === 'drop') {
+      fxCtx.save(); fxCtx.translate(p.x, p.y); fxCtx.rotate(p.shape === 'drop' ? 0 : p.rot);
+      fxCtx.beginPath();
+      if (p.shape === 'diamond') {
+        fxCtx.moveTo(0, -p.size * 0.8); fxCtx.lineTo(p.size * 0.55, 0); fxCtx.lineTo(0, p.size * 0.8); fxCtx.lineTo(-p.size * 0.55, 0);
+      } else if (p.shape === 'drop') {
+        fxCtx.moveTo(0, -p.size * 0.9);
+        fxCtx.quadraticCurveTo(p.size * 0.6, p.size * 0.1, 0, p.size * 0.55);
+        fxCtx.quadraticCurveTo(-p.size * 0.6, p.size * 0.1, 0, -p.size * 0.9);
+      } else {
+        for (var si = 0; si < 10; si++) {
+          var sr = si % 2 ? p.size * 0.38 : p.size * 0.85, sa = si * Math.PI / 5 - Math.PI / 2;
+          if (si === 0) fxCtx.moveTo(Math.cos(sa) * sr, Math.sin(sa) * sr);
+          else fxCtx.lineTo(Math.cos(sa) * sr, Math.sin(sa) * sr);
+        }
+      }
+      fxCtx.closePath(); fxCtx.fill(); fxCtx.restore();
+    }
     else {
       fxCtx.save(); fxCtx.translate(p.x, p.y); fxCtx.rotate(p.shape === 'chip' ? p.rot : 0);
       var w = p.shape === 'chip' ? p.size * 1.7 : p.size, h = p.shape === 'chip' ? p.size * 0.45 : p.size;

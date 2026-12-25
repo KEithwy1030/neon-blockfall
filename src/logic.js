@@ -12,13 +12,19 @@ function hashSeed(str) {
 }
 function mulberry32(seed) {
   var a = seed >>> 0;
-  return function () {
+  var f = function () {
     a |= 0; a = (a + 0x6D2B79F5) | 0;
     var t = Math.imul(a ^ (a >>> 15), 1 | a);
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
+  // 随机状态可存档：刷新恢复后发牌序列不重置、不分叉（每日同题关键）
+  f.state = function () { return a >>> 0; };
+  f.setState = function (v) { a = v | 0; };
+  return f;
 }
+function rngStateOf(rng) { return rng && rng.state ? rng.state() : null; }
+function setRngState(rng, v) { if (rng && rng.setState && typeof v === 'number') rng.setState(v); }
 
 // ---------- 块型 ----------
 // cells: [x,y][]；w: 基础权重；big: 难度系数（分数越高权重涨得越多）
@@ -71,6 +77,16 @@ function rotatePieceDef(piece) {
     if (k2 === key) return PIECES[i];
   }
   return P(piece.name, cells, piece.w, piece.big);
+}
+
+function cellsKey(cells) {
+  var mx = 99, my = 99;
+  cells.forEach(function (c) { mx = Math.min(mx, c[0]); my = Math.min(my, c[1]); });
+  return cells.map(function (c) { return (c[0] - mx) + ',' + (c[1] - my); }).sort().join(';');
+}
+// 旋转后形状不变（单点/方块/十字）：旋转道具对它无意义，不应扣币
+function isRotationSymmetric(piece) {
+  return cellsKey(rotCells(piece.cells)) === cellsKey(piece.cells);
 }
 
 // ---------- 棋盘 ----------
@@ -135,11 +151,11 @@ function pickPiece(rng, level) {
   return PIECES[PIECES.length - 1];
 }
 // 一组三块在当前盘面上最多能消几线（贪心搜索近似，供首局保底选牌）
-function bestClearPotential(board, tray) {
+function bestClearPotential(board, tray, target) {
   var best = 0;
   function rec(b, idxs, lines) {
     if (lines > best) best = lines;
-    if (!idxs.length) return;
+    if (!idxs.length || (target && best >= target)) return;
     for (var k = 0; k < idxs.length; k++) {
       var piece = tray[idxs[k]];
       var rest = idxs.filter(function (_, j) { return j !== k; });
@@ -173,7 +189,23 @@ function dealTray(state) {
     tray = bestTray;
     state.lastDealPotential = bestPot;
   } else {
-    tray = [0, 1, 2].map(function () { return pickPiece(rng, level); });
+    // 后期保底：占用率越高，越从多组候选里挑可多线消除的组合，治后期多线稀疏/无解死局
+    // （每日模式不走这里，全球同题优先；候选仍按难度权重抽，不降难度只保组合）
+    var occ = occupancy(state.board);
+    if (occ >= 0.5) {
+      var candN = occ >= 0.65 ? 16 : 6;
+      var bestTray2 = null, bestPot2 = -1;
+      for (var t2 = 0; t2 < candN; t2++) {
+        var cand2 = [0, 1, 2].map(function () { return pickPiece(rng, level); });
+        var pot2 = bestClearPotential(state.board, cand2, 2);
+        if (pot2 > bestPot2) { bestPot2 = pot2; bestTray2 = cand2; }
+        if (bestPot2 >= 2) break; // 保底语义：抽到可多线组合即停，不猎取最优牌面
+      }
+      tray = bestTray2;
+      state.lastDealPotential = bestPot2;
+    } else {
+      tray = [0, 1, 2].map(function () { return pickPiece(rng, level); });
+    }
   }
   // 保底：至少一块可放（每日模式不改牌，全球同题优先；序列本身含小块）
   if (state.mode !== 'daily') {
@@ -247,7 +279,8 @@ function snapshot(state) {
     board: state.board, tray: state.tray.map(function (t) { return t ? { n: t.piece.name, cells: t.piece.cells, color: t.color } : null; }),
     score: state.score, coinsEarned: state.coinsEarned, round: state.round, moves: state.moves,
     streak: state.streak, fever: state.fever, linesTotal: state.linesTotal,
-    multiCount: state.multiCount, clearCount: state.clearCount, maxMulti: state.maxMulti
+    multiCount: state.multiCount, clearCount: state.clearCount, maxMulti: state.maxMulti,
+    rngState: rngStateOf(state.rng), dealRngState: rngStateOf(state.dealRng)
   });
 }
 function restoreSnap(state, snap) {
@@ -256,6 +289,8 @@ function restoreSnap(state, snap) {
   state.tray = s.tray.map(function (t) { return t ? { piece: P(t.n, t.cells, 1, 0), color: t.color } : null; });
   ['score','coinsEarned','round','moves','streak','fever','linesTotal','multiCount','clearCount','maxMulti']
     .forEach(function (k) { state[k] = s[k]; });
+  setRngState(state.rng, s.rngState);
+  setRngState(state.dealRng, s.dealRngState);
   state.over = false;
 }
 // 落子。返回事件对象；非法返回 null。
@@ -366,7 +401,8 @@ function serialize(state) {
     score: state.score, coinsEarned: state.coinsEarned, round: state.round, moves: state.moves,
     streak: state.streak, fever: state.fever, feverCount: state.feverCount,
     linesTotal: state.linesTotal, multiCount: state.multiCount, clearCount: state.clearCount,
-    maxMulti: state.maxMulti, revived: state.revived, dailyTarget: state.dailyTarget
+    maxMulti: state.maxMulti, revived: state.revived, dailyTarget: state.dailyTarget,
+    rngState: rngStateOf(state.rng), dealRngState: rngStateOf(state.dealRng)
   };
 }
 function deserialize(data) {
@@ -376,6 +412,11 @@ function deserialize(data) {
   state.tray = (data.tray || []).map(function (t) { return t ? { piece: P(t.n, t.cells, 1, 0), color: t.color } : null; });
   ['score','coinsEarned','round','moves','streak','fever','feverCount','linesTotal','multiCount','clearCount','maxMulti','revived']
     .forEach(function (k) { if (typeof data[k] === 'number' || typeof data[k] === 'boolean') state[k] = data[k]; });
+  // 恢复随机状态：刷新前后发牌序列同题不分叉。旧存档无状态字段时按已发轮次快进近似。
+  if (typeof data.rngState === 'number') setRngState(state.rng, data.rngState);
+  else { var adv = Math.max(0, (state.round - 1) * 3); for (var ai = 0; ai < adv; ai++) state.rng(); }
+  if (typeof data.dealRngState === 'number') setRngState(state.dealRng, data.dealRngState);
+  else if (state.dealRng) { var adv2 = Math.max(0, (state.round - 1) * 3); for (var aj = 0; aj < adv2; aj++) state.dealRng(); }
   state.startedAt = Date.now();
   checkOver(state);
   return state;
@@ -388,7 +429,8 @@ var api = {
   createGame: createGame, place: place, checkOver: checkOver, nearMiss: nearMiss,
   propClearRow: propClearRow, propReroll: propReroll, propRotate: propRotate, propUndo: propUndo,
   revive: revive, serialize: serialize, deserialize: deserialize,
-  bestClearPotential: bestClearPotential, difficultyLevel: difficultyLevel, rotatePieceDef: rotatePieceDef
+  bestClearPotential: bestClearPotential, difficultyLevel: difficultyLevel, rotatePieceDef: rotatePieceDef,
+  isRotationSymmetric: isRotationSymmetric, dealTray: dealTray
 };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 root.NeonLogic = api;
