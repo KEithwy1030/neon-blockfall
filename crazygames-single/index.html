@@ -1,0 +1,1405 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Neon Blockfall 霓虹方块</title>
+<meta name="description" content="Drag blocks, fill rows and columns, chain combos and Fever. Daily challenge, skins and rescue tools.">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;padding:0;height:100%;overscroll-behavior:none}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;color:#fff;overflow:hidden;touch-action:none}
+#bg{position:fixed;inset:0;z-index:0;transition:background .5s}
+#app{position:relative;z-index:1;max-width:480px;margin:0 auto;height:100dvh;display:flex;flex-direction:column;padding:8px 10px calc(8px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;gap:6px}
+.logo{font-weight:900;font-size:15px;letter-spacing:.5px;text-shadow:0 0 12px rgba(0,229,255,.8);white-space:nowrap}
+.spacer{flex:1}
+.pill{display:flex;align-items:center;gap:4px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:5px 8px;font-weight:800;font-size:13px;min-height:34px}
+.iconbtn{width:36px;height:38px;flex:none;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.12);color:#fff;font-size:19px;cursor:pointer;display:flex;align-items:center;justify-content:center;position:relative}
+.iconbtn:active{transform:scale(.93)}
+.iconbtn .dot{position:absolute;top:3px;right:3px;width:9px;height:9px;border-radius:50%;background:#ff4757;box-shadow:0 0 6px #ff4757}
+#scorebar{display:flex;align-items:flex-end;justify-content:center;gap:14px;margin:2px 0 4px}
+#score{font-size:44px;font-weight:900;line-height:1;text-shadow:0 0 18px rgba(255,255,255,.45);font-variant-numeric:tabular-nums}
+#score.pop{animation:scorePop .25s}
+@keyframes scorePop{40%{transform:scale(1.18)}}
+.bestbox{text-align:center;font-size:11px;opacity:.85;line-height:1.15}
+.bestbox b{font-size:17px;display:block}
+#modebar{display:flex;gap:8px;justify-content:center;align-items:center;margin-bottom:6px;min-height:34px}
+.modebtn{border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.1);color:#fff;border-radius:999px;padding:7px 16px;font-size:14px;font-weight:800;cursor:pointer;min-height:36px}
+.modebtn.on{background:#fff;color:#14142b}
+#dailyInfo{font-size:13px;font-weight:700;opacity:.95}
+#boardWrap{position:relative;margin:0 auto;width:min(94vw,480px,58dvh)}
+#board{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;padding:6px;border-radius:16px;background:rgba(10,10,28,.72);border:1px solid rgba(255,255,255,.16);box-shadow:0 10px 34px rgba(0,0,0,.45),inset 0 0 24px rgba(0,0,0,.35);transition:box-shadow .3s}
+#board.fever{box-shadow:0 0 34px 6px rgba(255,170,0,.75),0 10px 34px rgba(0,0,0,.45);animation:feverPulse .8s infinite alternate}
+@keyframes feverPulse{from{filter:brightness(1)}to{filter:brightness(1.22)}}
+#board.shake{animation:shake .32s}
+@keyframes shake{20%{transform:translate(-5px,2px)}40%{transform:translate(5px,-2px)}60%{transform:translate(-4px,-2px)}80%{transform:translate(3px,2px)}}
+.cell{aspect-ratio:1;border-radius:20%;background:rgba(255,255,255,.07);position:relative}
+.cell.filled{box-shadow:inset 0 -3px 0 rgba(0,0,0,.28),inset 0 2px 0 rgba(255,255,255,.35)}
+.cell.preview{outline:2px solid rgba(255,255,255,.9);outline-offset:-2px;filter:brightness(1.5)}
+.cell.previewBad{outline:2px solid #ff4757;outline-offset:-2px;background:rgba(255,71,87,.4)!important}
+.cell.willClear{filter:brightness(1.9) saturate(1.4);box-shadow:0 0 12px 2px rgba(255,255,255,.85)}
+.cell.nearMiss{animation:nearPulse .6s infinite alternate;outline:3px solid #ffd32a;outline-offset:-3px;z-index:2}
+@keyframes nearPulse{from{filter:brightness(1)}to{filter:brightness(2)}}
+.cell.justPlaced{animation:placePop .22s}
+@keyframes placePop{0%{transform:scale(.6)}60%{transform:scale(1.14)}100%{transform:scale(1)}}
+#fx{position:absolute;inset:0;pointer-events:none;z-index:5}
+#banner{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:6}
+#banner span{font-size:46px;font-weight:900;text-shadow:0 0 24px currentColor;opacity:0;transform:scale(.6)}
+#banner.show span{animation:bannerIn 1s forwards}
+@keyframes bannerIn{15%{opacity:1;transform:scale(1.15)}30%{transform:scale(1)}75%{opacity:1}100%{opacity:0;transform:translateY(-26px)}}
+.floatTxt{position:absolute;font-weight:900;font-size:22px;text-shadow:0 2px 8px rgba(0,0,0,.6);pointer-events:none;z-index:7;animation:floatUp .9s forwards}
+@keyframes floatUp{to{transform:translateY(-52px);opacity:0}}
+#tray{display:flex;gap:10px;justify-content:center;margin:10px auto 4px;width:min(94vw,480px)}
+.slot{flex:1;height:calc(min(94vw,480px,58dvh)/3.4);max-height:118px;background:rgba(255,255,255,.08);border:1px dashed rgba(255,255,255,.22);border-radius:14px;display:flex;align-items:center;justify-content:center;position:relative;cursor:grab;touch-action:none}
+.slot.selected{border:2px solid #ffd32a;background:rgba(255,211,42,.14)}
+.slot.dead{opacity:.38;filter:grayscale(.7)}
+.slot.empty{opacity:.35}
+.mini{display:grid;gap:2px;pointer-events:none}
+.mini div{border-radius:22%;box-shadow:inset 0 -2px 0 rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.35)}
+#ghost{position:fixed;z-index:50;pointer-events:none;display:none;filter:drop-shadow(0 8px 14px rgba(0,0,0,.5))}
+#props{display:flex;gap:8px;justify-content:center;margin:6px auto 0;width:min(94vw,480px)}
+.prop{flex:1;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.12);color:#fff;border-radius:14px;padding:6px 2px 5px;cursor:pointer;font-size:12px;font-weight:800;line-height:1.25;min-height:52px}
+.prop .ic{font-size:21px;display:block}
+.prop .cost{color:#ffd32a;font-size:12px}
+.prop:active{transform:scale(.94)}
+.prop.armed{outline:3px solid #ffd32a;background:rgba(255,211,42,.2)}
+.prop.hint{animation:hintPulse .7s infinite alternate}
+@keyframes hintPulse{from{box-shadow:none}to{box-shadow:0 0 16px 3px rgba(255,211,42,.8)}}
+.prop:disabled{opacity:.45}
+#toast{position:fixed;left:50%;bottom:18%;transform:translateX(-50%) translateY(20px);background:rgba(16,16,36,.94);border:1px solid rgba(255,255,255,.3);padding:10px 18px;border-radius:999px;font-weight:800;font-size:15px;opacity:0;pointer-events:none;transition:.25s;z-index:90;max-width:92vw;text-align:center}
+#toast.show{opacity:1;transform:translateX(-50%)}
+.modal{position:fixed;inset:0;background:rgba(6,6,20,.68);display:none;align-items:center;justify-content:center;z-index:80;padding:16px}
+.modal.open{display:flex}
+.panel{background:linear-gradient(165deg,#23234a,#14142e);border:1px solid rgba(255,255,255,.25);border-radius:22px;padding:20px 18px;width:min(94vw,420px);max-height:88dvh;overflow-y:auto;box-shadow:0 24px 60px rgba(0,0,0,.6);animation:panelIn .28s;text-align:center}
+@keyframes panelIn{from{transform:scale(.85) translateY(24px);opacity:0}}
+.panel h2{margin:0 0 4px;font-size:26px}
+.panel .big{font-size:56px;line-height:1.1}
+.panel .sub{opacity:.85;font-size:14px;margin:4px 0 12px}
+.bigbtn{display:block;width:100%;border:none;border-radius:16px;padding:15px;font-size:19px;font-weight:900;cursor:pointer;margin:8px 0;color:#14142b;background:linear-gradient(180deg,#ffe259,#ffa751);box-shadow:0 6px 0 #c77414}
+.bigbtn:active{transform:translateY(3px);box-shadow:0 2px 0 #c77414}
+.ghostbtn{display:block;width:100%;border:1px solid rgba(255,255,255,.35);border-radius:16px;padding:12px;font-size:16px;font-weight:800;cursor:pointer;margin:8px 0;color:#fff;background:rgba(255,255,255,.1)}
+.ghostbtn:active{transform:scale(.97)}
+.statgrid{display:flex;gap:8px;margin:12px 0}
+.statgrid div{flex:1;background:rgba(255,255,255,.09);border-radius:14px;padding:9px 2px}
+.statgrid b{font-size:21px;display:block}
+.statgrid span{font-size:11px;opacity:.8}
+.skingrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}
+.skincard{border:2px solid rgba(255,255,255,.2);border-radius:16px;padding:10px 4px;cursor:pointer;background:rgba(255,255,255,.06)}
+.skincard.on{border-color:#ffd32a;box-shadow:0 0 14px rgba(255,211,42,.5)}
+.skincard .sw{display:flex;gap:3px;justify-content:center;margin-bottom:6px}
+.skincard .sw i{width:16px;height:16px;border-radius:4px;display:block}
+.skincard .nm{font-size:13px;font-weight:800}
+.skincard .pr{font-size:12px;color:#ffd32a;font-weight:800}
+.skincard.locked{opacity:.75}
+.achrow{display:flex;align-items:center;gap:10px;text-align:left;background:rgba(255,255,255,.07);border-radius:14px;padding:9px 12px;margin:7px 0}
+.achrow .ic{font-size:26px}
+.achrow .tx{flex:1}.achrow .tx b{font-size:14px;display:block}.achrow .tx span{font-size:12px;opacity:.75}
+.achrow.done{outline:1px solid rgba(255,211,42,.6)}
+.achrow .rw{color:#ffd32a;font-weight:800;font-size:13px;white-space:nowrap}
+.setrow{display:flex;justify-content:space-between;align-items:center;padding:10px 4px;font-weight:800;font-size:15px}
+.switch{width:54px;height:30px;border-radius:999px;background:rgba(255,255,255,.2);position:relative;cursor:pointer;border:none;flex:none}
+.switch::after{content:'';position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s}
+.switch.on{background:#2ed573}.switch.on::after{left:27px}
+.closeX{float:right}
+@media (max-height:700px){#score{font-size:34px}.logo{font-size:15px}}
+</style>
+</head>
+<body>
+<div id="bg"></div>
+<div id="app">
+  <header>
+    <div class="logo">🟦 <span id="logoTxt">霓虹方块</span></div>
+    <div class="spacer"></div>
+    <div class="pill">🪙 <span id="coins">0</span></div>
+    <button class="iconbtn" id="btnDaily" title="Daily">📅</button>
+    <button class="iconbtn" id="btnSkin" title="Skins">🎨</button>
+    <button class="iconbtn" id="btnAch" title="Trophies">🏆</button>
+    <button class="iconbtn" id="btnSound" title="Sound">🔊</button>
+    <button class="iconbtn" id="btnLang" title="Language">EN</button>
+  </header>
+  <div id="scorebar">
+    <div class="bestbox"><span id="bestLbl">最高</span><b id="best">0</b></div>
+    <div id="score">0</div>
+    <div class="bestbox"><span id="streakLbl">连击</span><b id="streak">—</b></div>
+  </div>
+  <div id="modebar">
+    <button class="modebtn on" id="modeEndless">♾️ <span data-i18n="endless">无尽</span></button>
+    <button class="modebtn" id="modeDaily">📅 <span data-i18n="daily">每日</span></button>
+    <span id="dailyInfo"></span>
+  </div>
+  <div id="boardWrap">
+    <div id="board"></div>
+    <canvas id="fx"></canvas>
+    <div id="banner"><span></span></div>
+  </div>
+  <div id="tray"></div>
+  <div id="props"></div>
+</div>
+<div id="ghost"></div>
+<div id="toast"></div>
+
+<div class="modal" id="modalOver"><div class="panel">
+  <div class="big" id="overEmoji">💥</div>
+  <h2 id="overTitle">就差一块！</h2>
+  <div class="sub" id="overSub"></div>
+  <div class="statgrid">
+    <div><b id="ovScore">0</b><span data-i18n="score">分数</span></div>
+    <div><b id="ovBest">0</b><span data-i18n="best">最高</span></div>
+    <div><b id="ovCoins">+0</b><span>🪙</span></div>
+  </div>
+  <button class="bigbtn" id="btnReviveShare">📤 <span data-i18n="reviveShare">分享复活 · 清3行</span></button>
+  <button class="ghostbtn" id="btnReviveCoin">🪙 50 · <span data-i18n="revive">复活清3行</span></button>
+  <button class="ghostbtn" id="btnDouble">📤 <span data-i18n="doubleCoins">分享得双倍金币</span></button>
+  <button class="bigbtn" id="btnAgain">▶️ <span data-i18n="again">再来一局</span></button>
+</div></div>
+
+<div class="modal" id="modalSkin"><div class="panel">
+  <button class="iconbtn closeX" data-close="modalSkin">✕</button>
+  <h2>🎨 <span data-i18n="skins">皮肤</span></h2>
+  <div class="sub">🪙 <span id="skinCoins">0</span></div>
+  <div class="skingrid" id="skinGrid"></div>
+  <div class="setrow"><span>🔊 <span data-i18n="sound">音效</span></span><button class="switch on" id="swSound"></button></div>
+  <div class="setrow"><span>📳 <span data-i18n="vibrate">震动</span></span><button class="switch on" id="swVibrate"></button></div>
+</div></div>
+
+<div class="modal" id="modalAch"><div class="panel">
+  <button class="iconbtn closeX" data-close="modalAch">✕</button>
+  <h2>🏆 <span data-i18n="achievements">成就</span></h2>
+  <div class="sub" id="achSub"></div>
+  <div id="achList"></div>
+</div></div>
+
+<div class="modal" id="modalDaily"><div class="panel">
+  <button class="iconbtn closeX" data-close="modalDaily">✕</button>
+  <div class="big">📅</div>
+  <h2 data-i18n="dailyTitle">每日挑战</h2>
+  <div class="sub" id="dailySub"></div>
+  <div class="statgrid">
+    <div><b id="dTarget">600</b><span data-i18n="target">达标线</span></div>
+    <div><b id="dStreak">0🔥</b><span data-i18n="signStreak">连签</span></div>
+    <div><b id="dBest">0</b><span data-i18n="todayBest">今日最佳</span></div>
+  </div>
+  <button class="bigbtn" id="btnStartDaily">▶️ <span data-i18n="startDaily">开始今日挑战</span></button>
+</div></div>
+
+<script>
+// Neon Blockfall 纯逻辑层（无 DOM，Node 机器人与浏览器共用同一份）
+// 8x8 棋盘，每轮 3 块，整行整列消除，三块都放不下结束。
+(function (root) {
+'use strict';
+var N = 8;
+
+// ---------- RNG ----------
+function hashSeed(str) {
+  var h = 2166136261 >>> 0;
+  for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+function mulberry32(seed) {
+  var a = seed >>> 0;
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    var t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// ---------- 块型 ----------
+// cells: [x,y][]；w: 基础权重；big: 难度系数（分数越高权重涨得越多）
+function P(name, cells, w, big) {
+  var mw = 0, mh = 0;
+  cells.forEach(function (c) { mw = Math.max(mw, c[0]); mh = Math.max(mh, c[1]); });
+  return { name: name, cells: cells, w: w, big: big || 0, pw: mw + 1, ph: mh + 1, size: cells.length };
+}
+function rect(w, h) { var c = []; for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) c.push([x, y]); return c; }
+function rotCells(cells) { // 顺时针 90°
+  var mh = 0; cells.forEach(function (c) { mh = Math.max(mh, c[1]); });
+  return cells.map(function (c) { return [mh - c[1], c[0]]; });
+}
+var PIECES = [];
+function addRot(name, cells, w, big) {
+  var seen = {}, cur = cells;
+  for (var i = 0; i < 4; i++) {
+    var key = cur.map(function (c) { return c.join(','); }).sort().join(';');
+    if (!seen[key]) { seen[key] = 1; PIECES.push(P(name, cur, w, big)); }
+    cur = rotCells(cur);
+  }
+}
+PIECES.push(P('dot', [[0,0]], 3, -2));
+addRot('domino', [[0,0],[1,0]], 6, -1);
+addRot('tri', [[0,0],[1,0],[2,0]], 7, 0);
+addRot('quad', [[0,0],[1,0],[2,0],[3,0]], 5, 1);
+addRot('five', [[0,0],[1,0],[2,0],[3,0],[4,0]], 2.5, 2);
+PIECES.push(P('sq2', rect(2,2), 8, 0));
+addRot('rect23', rect(2,3), 6, 1);
+PIECES.push(P('sq3', rect(3,3), 2.5, 3));
+addRot('corner3', [[0,0],[1,0],[0,1]], 7, 0);            // L 三格
+addRot('L4', [[0,0],[0,1],[0,2],[1,2]], 5, 1);
+addRot('L5', [[0,0],[0,1],[0,2],[1,2],[2,2]], 3, 2);
+addRot('T4', [[0,0],[1,0],[2,0],[1,1]], 5, 1);
+addRot('S4', [[1,0],[2,0],[0,1],[1,1]], 4, 1);
+addRot('T5', [[0,0],[1,0],[2,0],[1,1],[1,2]], 2, 2);
+PIECES.push(P('plus', [[1,0],[0,1],[1,1],[2,1],[1,2]], 2, 2));
+addRot('P5', [[0,0],[1,0],[0,1],[1,1],[0,2]], 3, 2);
+addRot('U5', [[0,0],[2,0],[0,1],[1,1],[2,1]], 2, 2);
+
+function pieceByName(name) {
+  for (var i = 0; i < PIECES.length; i++) if (PIECES[i].name === name) return PIECES[i];
+  return PIECES[0];
+}
+function rotatePieceDef(piece) {
+  var cells = rotCells(piece.cells);
+  var key = cells.map(function (c) { return c.join(','); }).sort().join(';');
+  for (var i = 0; i < PIECES.length; i++) {
+    var k2 = PIECES[i].cells.map(function (c) { return c.join(','); }).sort().join(';');
+    if (k2 === key) return PIECES[i];
+  }
+  return P(piece.name, cells, piece.w, piece.big);
+}
+
+// ---------- 棋盘 ----------
+function emptyBoard() { return new Array(N * N).fill(0); }
+function canPlace(board, piece, x, y) {
+  for (var i = 0; i < piece.cells.length; i++) {
+    var cx = x + piece.cells[i][0], cy = y + piece.cells[i][1];
+    if (cx < 0 || cy < 0 || cx >= N || cy >= N || board[cy * N + cx]) return false;
+  }
+  return true;
+}
+function anyPlacement(board, piece) {
+  for (var y = 0; y <= N - piece.ph; y++)
+    for (var x = 0; x <= N - piece.pw; x++)
+      if (canPlace(board, piece, x, y)) return { x: x, y: y };
+  return null;
+}
+function allPlacements(board, piece) {
+  var out = [];
+  for (var y = 0; y <= N - piece.ph; y++)
+    for (var x = 0; x <= N - piece.pw; x++)
+      if (canPlace(board, piece, x, y)) out.push({ x: x, y: y });
+  return out;
+}
+// 在 board 副本上放块并消除，返回 {board, rows, cols, clearedCells}
+function simulatePlace(board, piece, x, y, color) {
+  var b = board.slice();
+  piece.cells.forEach(function (c) { b[(y + c[1]) * N + (x + c[0])] = color || 1; });
+  var rows = [], cols = [], i, j, full;
+  for (i = 0; i < N; i++) { full = true; for (j = 0; j < N; j++) if (!b[i * N + j]) { full = false; break; } if (full) rows.push(i); }
+  for (i = 0; i < N; i++) { full = true; for (j = 0; j < N; j++) if (!b[j * N + i]) { full = false; break; } if (full) cols.push(i); }
+  var cleared = [];
+  rows.forEach(function (r) { for (j = 0; j < N; j++) cleared.push(r * N + j); });
+  cols.forEach(function (c) { for (j = 0; j < N; j++) if (cleared.indexOf(j * N + c) < 0) cleared.push(j * N + c); });
+  cleared.forEach(function (idx) { b[idx] = 0; });
+  return { board: b, rows: rows, cols: cols, lines: rows.length + cols.length, clearedCells: cleared };
+}
+function occupancy(board) {
+  var n = 0; for (var i = 0; i < board.length; i++) if (board[i]) n++;
+  return n / (N * N);
+}
+
+// ---------- 计分 ----------
+var MULTI = [0, 1, 2, 3, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5];
+function clearPoints(lines, fever) {
+  if (!lines) return 0;
+  var base = lines * 10 + (lines - 1) * (lines - 1) * 10; // 1线10 2线30 3线70 4线130
+  return base * MULTI[Math.min(lines, 16)] * (fever ? 2 : 1);
+}
+function clearCoins(lines) { return lines ? lines * 2 + (lines >= 2 ? (lines - 1) * 3 : 0) : 0; }
+
+// ---------- 发牌 ----------
+function difficultyLevel(score) { return Math.min(6, Math.floor(score / 900)); }
+function pickPiece(rng, level) {
+  var total = 0, weights = PIECES.map(function (p) {
+    var w = p.w * Math.pow(1.45, p.big * level / 3);
+    if (p.big < 0) w = p.w * Math.pow(0.72, level);
+    total += w; return w;
+  });
+  var r = rng() * total;
+  for (var i = 0; i < PIECES.length; i++) { r -= weights[i]; if (r <= 0) return PIECES[i]; }
+  return PIECES[PIECES.length - 1];
+}
+// 一组三块在当前盘面上最多能消几线（贪心搜索近似，供首局保底选牌）
+function bestClearPotential(board, tray) {
+  var best = 0;
+  function rec(b, idxs, lines) {
+    if (lines > best) best = lines;
+    if (!idxs.length) return;
+    for (var k = 0; k < idxs.length; k++) {
+      var piece = tray[idxs[k]];
+      var rest = idxs.filter(function (_, j) { return j !== k; });
+      var pls = allPlacements(b, piece);
+      // 只试能消线或贴边的位置，控制搜索量
+      var tried = 0;
+      for (var i = 0; i < pls.length && tried < 14; i++) {
+        var sim = simulatePlace(b, piece, pls[i].x, pls[i].y, 1);
+        if (sim.lines > 0 || tried < 3) { tried++; rec(sim.board, rest, lines + sim.lines); }
+      }
+    }
+  }
+  rec(board, tray.map(function (_, i) { return i; }), 0);
+  return best;
+}
+function dealTray(state) {
+  var rng = state.rng, level = difficultyLevel(state.score);
+  var tray = null;
+  if (state.mode === 'daily') {
+    tray = [0, 1, 2].map(function () { return pickPiece(state.dealRng, level); });
+  } else if (state.round < 5) {
+    // 首局保底：前 5 轮从候选组里挑能打出消除（优先多线）的组合
+    var want = state.round === 0 ? 2 : 1;
+    var bestTray = null, bestPot = -1;
+    for (var t = 0; t < 40; t++) {
+      var cand = [0, 1, 2].map(function () { return pickPiece(rng, 0); });
+      var pot = bestClearPotential(state.board, cand);
+      if (pot > bestPot) { bestPot = pot; bestTray = cand; }
+      if (pot >= want + 1) break;
+    }
+    tray = bestTray;
+    state.lastDealPotential = bestPot;
+  } else {
+    tray = [0, 1, 2].map(function () { return pickPiece(rng, level); });
+  }
+  // 保底：至少一块可放（每日模式不改牌，全球同题优先；序列本身含小块）
+  if (state.mode !== 'daily') {
+    var fits = tray.some(function (p) { return anyPlacement(state.board, p); });
+    if (!fits) {
+      var small = PIECES.filter(function (p) { return anyPlacement(state.board, p); })
+        .sort(function (a, b) { return a.size - b.size; });
+      if (small.length) tray[2] = small[Math.floor(rng() * Math.min(3, small.length))];
+    }
+  }
+  state.tray = tray.map(function (p) { return { piece: p, color: 1 + Math.floor(rng() * 8) }; });
+  state.round++;
+  state.roundCleared = false;
+}
+
+// 开局预铺：底两行留 3x2 缺口，第一块放进去即双线消除（镜像/旋转变体）
+var OPENINGS = [
+  { gapX: 5, gapY: 6, rows: [6, 7] },
+  { gapX: 0, gapY: 6, rows: [6, 7] },
+  { gapX: 5, gapY: 0, rows: [0, 1] },
+  { gapX: 0, gapY: 0, rows: [0, 1] }
+];
+function applyOpening(state) {
+  var op = OPENINGS[Math.floor(state.rng() * OPENINGS.length)];
+  state.opening = op;
+  op.rows.forEach(function (r, ri) {
+    for (var x = 0; x < N; x++) {
+      if (x >= op.gapX && x < op.gapX + 3) continue;
+      state.board[r * N + x] = 1 + ((x + ri * 3) % 8);
+    }
+  });
+  // 首轮固定含 3x2 矩形（缺口形状），另两块小块
+  var rect32 = PIECES.filter(function (p) { return p.name === 'rect23' && p.pw === 3; })[0];
+  var others = [pieceByName('sq2'), PIECES.filter(function (p) { return p.name === 'corner3'; })[0]];
+  state.tray = [rect32, others[0], others[1]].map(function (p) {
+    return { piece: p, color: 1 + Math.floor(state.rng() * 8) };
+  });
+  state.round = 1;
+  state.lastDealPotential = 2;
+}
+
+// ---------- 游戏状态 ----------
+function createGame(opts) {
+  opts = opts || {};
+  var seed = opts.seed != null ? opts.seed : Math.floor(Math.random() * 1e9);
+  var state = {
+    mode: opts.mode || 'endless',
+    seed: seed,
+    dateStr: opts.dateStr || null,
+    rng: mulberry32(seed),
+    dealRng: null,
+    board: emptyBoard(),
+    tray: [],
+    score: 0, coinsEarned: 0, round: 0, moves: 0,
+    streak: 0, fever: false, feverCount: 0,
+    linesTotal: 0, multiCount: 0, clearCount: 0,
+    maxMulti: 0, over: false, revived: 0,
+    roundCleared: false, lastDealPotential: 0,
+    startedAt: Date.now(), undoSnap: null,
+    dailyTarget: opts.dailyTarget || 900
+  };
+  if (state.mode === 'daily') {
+    state.dealRng = mulberry32(hashSeed('neon-daily-' + state.dateStr));
+    state.rng = mulberry32(hashSeed('neon-daily-color-' + state.dateStr));
+  }
+  applyOpening(state);
+  return state;
+}
+function snapshot(state) {
+  return JSON.stringify({
+    board: state.board, tray: state.tray.map(function (t) { return t ? { n: t.piece.name, cells: t.piece.cells, color: t.color } : null; }),
+    score: state.score, coinsEarned: state.coinsEarned, round: state.round, moves: state.moves,
+    streak: state.streak, fever: state.fever, linesTotal: state.linesTotal,
+    multiCount: state.multiCount, clearCount: state.clearCount, maxMulti: state.maxMulti
+  });
+}
+function restoreSnap(state, snap) {
+  var s = JSON.parse(snap);
+  state.board = s.board;
+  state.tray = s.tray.map(function (t) { return t ? { piece: P(t.n, t.cells, 1, 0), color: t.color } : null; });
+  ['score','coinsEarned','round','moves','streak','fever','linesTotal','multiCount','clearCount','maxMulti']
+    .forEach(function (k) { state[k] = s[k]; });
+  state.over = false;
+}
+// 落子。返回事件对象；非法返回 null。
+function place(state, trayIdx, x, y) {
+  var slot = state.tray[trayIdx];
+  if (!slot || state.over || !canPlace(state.board, slot.piece, x, y)) return null;
+  state.undoSnap = snapshot(state);
+  var sim = simulatePlace(state.board, slot.piece, x, y, slot.color);
+  state.board = sim.board;
+  state.tray[trayIdx] = null;
+  state.moves++;
+  var ev = { lines: sim.lines, rows: sim.rows, cols: sim.cols, clearedCells: sim.clearedCells,
+             points: slot.piece.size, coins: 0, feverStart: false, fever: state.fever, multi: sim.lines >= 2 };
+  if (sim.lines > 0) {
+    state.streak++;
+    state.clearCount++;
+    state.linesTotal += sim.lines;
+    state.maxMulti = Math.max(state.maxMulti, sim.lines);
+    if (sim.lines >= 2) state.multiCount++;
+    state.roundCleared = true;
+    if (state.streak >= 3 && !state.fever) { state.fever = true; state.feverCount++; ev.feverStart = true; }
+    ev.fever = state.fever;
+    ev.points += clearPoints(sim.lines, state.fever);
+    ev.coins = clearCoins(sim.lines) * (state.fever ? 2 : 1);
+  } else {
+    state.streak = 0;
+    state.fever = false;
+  }
+  state.score += ev.points;
+  state.coinsEarned += ev.coins;
+  ev.streak = state.streak;
+  if (state.tray.every(function (t) { return !t; })) dealTray(state);
+  ev.over = checkOver(state);
+  ev.score = state.score;
+  return ev;
+}
+function checkOver(state) {
+  var alive = state.tray.some(function (t) { return t && anyPlacement(state.board, t.piece); });
+  state.over = !alive;
+  return state.over;
+}
+// 死时"就差一块"：某块只差 1 格就能放下的位置与挡路格
+function nearMiss(state) {
+  var best = null;
+  state.tray.forEach(function (t, idx) {
+    if (!t) return;
+    for (var y = 0; y <= N - t.piece.ph; y++) for (var x = 0; x <= N - t.piece.pw; x++) {
+      var blocked = [];
+      t.piece.cells.forEach(function (c) {
+        var cx = x + c[0], cy = y + c[1];
+        if (state.board[cy * N + cx]) blocked.push(cy * N + cx);
+      });
+      if (blocked.length === 1 && !best) best = { trayIdx: idx, x: x, y: y, blockCell: blocked[0] };
+    }
+  });
+  return best;
+}
+// ---------- 道具（逻辑部分，扣币在 UI/存档层） ----------
+function propClearRow(state, row) {
+  state.undoSnap = snapshot(state);
+  var cleared = [];
+  for (var x = 0; x < N; x++) if (state.board[row * N + x]) { cleared.push(row * N + x); state.board[row * N + x] = 0; }
+  checkOver(state);
+  return cleared;
+}
+function propReroll(state) {
+  state.undoSnap = snapshot(state);
+  state.round = Math.max(5, state.round); // 换一批不走首局保底
+  var keepRound = state.round;
+  dealTray(state);
+  state.round = keepRound;
+  checkOver(state);
+}
+function propRotate(state, trayIdx) {
+  var t = state.tray[trayIdx];
+  if (!t) return false;
+  t.piece = rotatePieceDef(t.piece);
+  checkOver(state);
+  return true;
+}
+function propUndo(state) {
+  if (!state.undoSnap) return false;
+  restoreSnap(state, state.undoSnap);
+  state.undoSnap = null;
+  return true;
+}
+function revive(state) { // 复活：清最满的 3 行
+  var rows = [];
+  for (var r = 0; r < N; r++) {
+    var n = 0; for (var x = 0; x < N; x++) if (state.board[r * N + x]) n++;
+    rows.push({ r: r, n: n });
+  }
+  rows.sort(function (a, b) { return b.n - a.n; });
+  var cleared = [];
+  rows.slice(0, 3).forEach(function (o) {
+    for (var x = 0; x < N; x++) if (state.board[o.r * N + x]) { cleared.push(o.r * N + x); state.board[o.r * N + x] = 0; }
+  });
+  state.revived++;
+  state.over = false;
+  if (!state.tray.some(function (t) { return t && anyPlacement(state.board, t.piece); })) propReroll(state);
+  checkOver(state);
+  return cleared;
+}
+function serialize(state) {
+  return {
+    mode: state.mode, seed: state.seed, dateStr: state.dateStr, board: state.board,
+    tray: state.tray.map(function (t) { return t ? { n: t.piece.name, cells: t.piece.cells, color: t.color } : null; }),
+    score: state.score, coinsEarned: state.coinsEarned, round: state.round, moves: state.moves,
+    streak: state.streak, fever: state.fever, feverCount: state.feverCount,
+    linesTotal: state.linesTotal, multiCount: state.multiCount, clearCount: state.clearCount,
+    maxMulti: state.maxMulti, revived: state.revived, dailyTarget: state.dailyTarget
+  };
+}
+function deserialize(data) {
+  if (!data || !Array.isArray(data.board) || data.board.length !== 64) return null;
+  var state = createGame({ mode: data.mode, seed: data.seed, dateStr: data.dateStr, dailyTarget: data.dailyTarget });
+  state.board = data.board.slice();
+  state.tray = (data.tray || []).map(function (t) { return t ? { piece: P(t.n, t.cells, 1, 0), color: t.color } : null; });
+  ['score','coinsEarned','round','moves','streak','fever','feverCount','linesTotal','multiCount','clearCount','maxMulti','revived']
+    .forEach(function (k) { if (typeof data[k] === 'number' || typeof data[k] === 'boolean') state[k] = data[k]; });
+  state.startedAt = Date.now();
+  checkOver(state);
+  return state;
+}
+
+var api = {
+  N: N, PIECES: PIECES, hashSeed: hashSeed, mulberry32: mulberry32,
+  canPlace: canPlace, anyPlacement: anyPlacement, allPlacements: allPlacements,
+  simulatePlace: simulatePlace, occupancy: occupancy, clearPoints: clearPoints, clearCoins: clearCoins,
+  createGame: createGame, place: place, checkOver: checkOver, nearMiss: nearMiss,
+  propClearRow: propClearRow, propReroll: propReroll, propRotate: propRotate, propUndo: propUndo,
+  revive: revive, serialize: serialize, deserialize: deserialize,
+  bestClearPotential: bestClearPotential, difficultyLevel: difficultyLevel, rotatePieceDef: rotatePieceDef
+};
+if (typeof module !== 'undefined' && module.exports) module.exports = api;
+root.NeonLogic = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+// Neon Blockfall UI 层（渲染/拖拽/音效/存档/埋点/经济）
+(function () {
+'use strict';
+var L = window.NeonLogic;
+var DEFAULT_LANG = 'en'; // build.py 替换：试玩版 zh，CrazyGames 版 en
+var $ = function (id) { return document.getElementById(id); };
+var params = new URLSearchParams(location.search);
+
+// ---------- i18n ----------
+var I18N = {
+  zh: { logo:'霓虹方块', endless:'无尽', daily:'每日', best:'最高', streak:'连击', score:'分数',
+    again:'再来一局', revive:'复活清3行', reviveShare:'分享复活 · 清3行', doubleCoins:'分享得双倍金币',
+    skins:'皮肤', sound:'音效', vibrate:'震动', achievements:'成就', dailyTitle:'每日挑战',
+    target:'达标线', signStreak:'连签', todayBest:'今日最佳', startDaily:'开始今日挑战',
+    nearMiss:'就差一块！', gameOver:'无路可放', newBest:'新纪录！🎉', dailyDone:'每日达标！🎉',
+    combo2:'双线连击 ×2!', combo3:'三线连击 ×3!', combo4:'四线爆发 ×5!', fever:'🔥 FEVER!',
+    clearRow:'清一行', reroll:'换一批', rotate:'旋转', undo:'撤销',
+    tapRow:'👆 点一行清除', tapPiece:'👆 点一块旋转', notEnough:'🪙 不够啦', noUndo:'没有可撤销的',
+    shareOk:'奖励到账！🎁', shareCancel:'分享取消，未发奖', shareCap:'今日分享奖励已领完',
+    copied:'链接已复制，奖励到账！🎁', rescueHint:'💡 试试救援道具！', dailySub:'全球同一副牌，打到 600 分达标',
+    achUnlock:'成就解锁', owned:'使用中', use:'使用', freeReroll:'分享免费换一批', locked:'未解锁',
+    dailyReward:'每日达标奖励', signReward:'连签奖励', today:'今日', doneMark:'✅ 已达标' },
+  en: { logo:'Neon Blockfall', endless:'Endless', daily:'Daily', best:'BEST', streak:'STREAK', score:'Score',
+    again:'Play Again', revive:'Revive · clear 3 rows', reviveShare:'Share to Revive · clear 3 rows', doubleCoins:'Share for 2× Coins',
+    skins:'Skins', sound:'Sound', vibrate:'Vibration', achievements:'Achievements', dailyTitle:'Daily Challenge',
+    target:'Target', signStreak:'Day Streak', todayBest:'Today Best', startDaily:"Start Today's Challenge",
+    nearMiss:'So close — one block away!', gameOver:'No moves left', newBest:'New Record! 🎉', dailyDone:'Daily Complete! 🎉',
+    combo2:'DOUBLE ×2!', combo3:'TRIPLE ×3!', combo4:'QUAD ×5!', fever:'🔥 FEVER!',
+    clearRow:'Clear Row', reroll:'New Set', rotate:'Rotate', undo:'Undo',
+    tapRow:'👆 Tap a row to clear', tapPiece:'👆 Tap a block to rotate', notEnough:'🪙 Not enough coins', noUndo:'Nothing to undo',
+    shareOk:'Reward claimed! 🎁', shareCancel:'Share cancelled — no reward', shareCap:'Daily share rewards used up',
+    copied:'Link copied — reward claimed! 🎁', rescueHint:'💡 Try a rescue tool!', dailySub:'Same deal for everyone today — reach 600',
+    achUnlock:'Achievement', owned:'Equipped', use:'Equip', freeReroll:'Share for a free New Set', locked:'Locked',
+    dailyReward:'Daily reward', signReward:'Streak reward', today:'Today', doneMark:'✅ Done' }
+};
+var lang = params.get('lang') || null;
+
+// ---------- 皮肤（12 套真切换：色板+背景+粒子形状） ----------
+var SKINS = [
+  { id:'neon',   zh:'霓虹', en:'Neon',   price:0,    shape:'square', bg:'linear-gradient(160deg,#0b0b2a,#1b0f3a 55%,#0a2a3a)', colors:['#00e5ff','#ff2ea6','#ffe600','#00ff87','#ff6b00','#7c4dff','#00b0ff','#ff1744'] },
+  { id:'candy',  zh:'糖果', en:'Candy',  price:200,  shape:'circle', bg:'linear-gradient(160deg,#3a0f2e,#5c1440 55%,#2e1a5c)', colors:['#ff8fab','#ffb3c6','#ffd6a5','#fdffb6','#caffbf','#9bf6ff','#a0c4ff','#ffc6ff'] },
+  { id:'wood',   zh:'木纹', en:'Wood',   price:300,  shape:'chip',   bg:'linear-gradient(160deg,#241407,#3d2410 55%,#1c1206)', colors:['#c68b4e','#a9713a','#e0aa6e','#8a5a2b','#d9a05b','#b57e42','#96602f','#e8bc84'] },
+  { id:'ocean',  zh:'深海', en:'Ocean',  price:400,  shape:'circle', bg:'linear-gradient(160deg,#02182b,#04304d 55%,#012a33)', colors:['#00c2ff','#0091ea','#00e5c0','#40c4ff','#18ffff','#2979ff','#64ffda','#00bfa5'] },
+  { id:'sunset', zh:'落日', en:'Sunset', price:500,  shape:'square', bg:'linear-gradient(160deg,#2b0a2e,#57153c 55%,#7a2a12)', colors:['#ff9e00','#ff6d00','#ff3d68','#ffea00','#ff8a65','#f50057','#ffb300','#ff5252'] },
+  { id:'forest', zh:'森林', en:'Forest', price:600,  shape:'chip',   bg:'linear-gradient(160deg,#071a0d,#12351c 55%,#0a2415)', colors:['#69f0ae','#00c853','#b2ff59','#64dd17','#aeea00','#00e676','#ccff90','#76ff03'] },
+  { id:'grape',  zh:'葡萄', en:'Grape',  price:800,  shape:'circle', bg:'linear-gradient(160deg,#1a0533,#32065c 55%,#1e0a45)', colors:['#b388ff','#7c4dff','#ea80fc','#d500f9','#8c9eff','#651fff','#e040fb','#536dfe'] },
+  { id:'gold',   zh:'鎏金', en:'Gold',   price:1000, shape:'square', bg:'linear-gradient(160deg,#1c1402,#3a2a05 55%,#241a02)', colors:['#ffd700','#ffb300','#ffecb3','#ffca28','#ffe082','#f9a825','#fff176','#ff8f00'] },
+  { id:'ice',    zh:'冰晶', en:'Ice',    price:1200, shape:'square', bg:'linear-gradient(160deg,#0a1e33,#123a5c 55%,#0d2b45)', colors:['#e1f5fe','#b3e5fc','#81d4fa','#4fc3f7','#e0f7fa','#b2ebf2','#80deea','#ffffff'] },
+  { id:'lava',   zh:'熔岩', en:'Lava',   price:1500, shape:'chip',   bg:'linear-gradient(160deg,#1a0500,#3d0d00 55%,#260800)', colors:['#ff3d00','#ff6e40','#ff9100','#dd2c00','#ffab40','#e65100','#ff5722','#bf360c'] },
+  { id:'mono',   zh:'极简', en:'Mono',   price:1800, shape:'square', bg:'linear-gradient(160deg,#101014,#1e1e26 55%,#141419)', colors:['#f5f5f5','#cfcfcf','#9e9e9e','#ffffff','#bdbdbd','#e0e0e0','#8d8d8d','#fafafa'] },
+  { id:'rainbow',zh:'彩虹', en:'Rainbow',price:2500, shape:'circle', bg:'linear-gradient(160deg,#14082e,#2a0f45 55%,#082a2e)', colors:['#ff1744','#ff9100','#ffea00','#00e676','#00b0ff','#7c4dff','#ff2ea6','#00e5c0'] }
+];
+function skin() { return SKINS.filter(function (s) { return s.id === save.skin; })[0] || SKINS[0]; }
+
+// ---------- 成就（14 个真判定） ----------
+var ACH = [
+  { id:'firstClear', ic:'✨', zh:'第一次消除', en:'First Clear', reward:10, check:function (c) { return c.stats.totalClears >= 1; } },
+  { id:'multi2', ic:'💥', zh:'双线连击', en:'Double Line', reward:20, check:function (c) { return c.stats.maxMulti >= 2; } },
+  { id:'multi3', ic:'🌟', zh:'三线连击', en:'Triple Line', reward:40, check:function (c) { return c.stats.maxMulti >= 3; } },
+  { id:'multi4', ic:'👑', zh:'四线爆发', en:'Quad Burst', reward:100, check:function (c) { return c.stats.maxMulti >= 4; } },
+  { id:'fever1', ic:'🔥', zh:'首次 FEVER', en:'First Fever', reward:30, check:function (c) { return c.stats.totalFever >= 1; } },
+  { id:'score500', ic:'🎯', zh:'单局 500 分', en:'Score 500', reward:20, check:function (c) { return c.best >= 500; } },
+  { id:'score1000', ic:'🚀', zh:'单局 1000 分', en:'Score 1000', reward:50, check:function (c) { return c.best >= 1000; } },
+  { id:'score2500', ic:'🏅', zh:'单局 2500 分', en:'Score 2500', reward:120, check:function (c) { return c.best >= 2500; } },
+  { id:'score5000', ic:'💎', zh:'单局 5000 分', en:'Score 5000', reward:300, check:function (c) { return c.best >= 5000; } },
+  { id:'daily1', ic:'📅', zh:'每日挑战达标', en:'Daily Complete', reward:50, check:function (c) { return c.stats.dailyDoneCount >= 1; } },
+  { id:'sign3', ic:'🔥', zh:'连签 3 天', en:'3-Day Streak', reward:60, check:function (c) { return c.dailyStreak >= 3; } },
+  { id:'sign7', ic:'🌈', zh:'连签 7 天', en:'7-Day Streak', reward:200, check:function (c) { return c.dailyStreak >= 7; } },
+  { id:'revive1', ic:'💖', zh:'复活一次', en:'Revive Once', reward:20, check:function (c) { return c.stats.totalRevives >= 1; } },
+  { id:'lines100', ic:'🧱', zh:'累计消除 100 线', en:'100 Lines Total', reward:80, check:function (c) { return c.stats.totalLines >= 100; } },
+  { id:'skins3', ic:'🎨', zh:'拥有 3 套皮肤', en:'Own 3 Skins', reward:60, check:function (c) { return c.ownedSkins.length >= 3; } }
+];
+
+// ---------- 存档 ----------
+var SAVE_KEY = 'neon-blockfall-save-v1';
+function defaultSave() {
+  return { coins: 100, best: 0, skin: 'neon', ownedSkins: ['neon'], achievements: [],
+    sound: true, vibrate: true, lang: null, dailyStreak: 0, lastDailyDone: null,
+    dailyDoneCount: 0, dailyBest: {}, shareDay: null, shareUsed: {},
+    stats: { totalClears: 0, totalLines: 0, maxMulti: 0, totalFever: 0, totalRevives: 0, dailyDoneCount: 0 },
+    inProgress: null, mode: 'endless' };
+}
+var save = defaultSave();
+try {
+  var raw = localStorage.getItem(SAVE_KEY);
+  if (raw) { var parsed = JSON.parse(raw); if (parsed && typeof parsed === 'object') save = Object.assign(defaultSave(), parsed); }
+} catch (e) { save = defaultSave(); }
+if (!save.stats) save.stats = defaultSave().stats;
+if (!lang) lang = save.lang || DEFAULT_LANG;
+if (lang !== 'zh' && lang !== 'en') lang = DEFAULT_LANG;
+function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
+function t(k) { return (I18N[lang] && I18N[lang][k]) || I18N.en[k] || k; }
+
+// ---------- 埋点（照 cozy-cat-cafe telemetry.ts 模式，失败静默） ----------
+var TELEMETRY_ENDPOINT = 'https://hrqlyfsvhjvggnwksbbs.supabase.co/rest/v1/site_requests';
+var SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.' +
+  'eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhycWx5ZnN2aGp2Z2dud2tzYmJzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5MjAxMTUsImV4cCI6MjExMjQ5NjExNX0.' +
+  'AEoTOytPuABEEOxeNewt5uNFExSm9HxKrExr49FlKE4';
+var IS_TEST = params.get('test') === '1' || /localhost|127\.0\.0\.1/.test(location.hostname);
+var tq = [];
+try { tq = JSON.parse(localStorage.getItem('neon-blockfall:tq') || '[]'); } catch (e) { tq = []; }
+function track(type, data) {
+  try {
+    var payload = Object.assign({ v: '0.1.0', lang: lang, ts: Date.now() }, data || {});
+    if (IS_TEST) payload.test = 1;
+    tq.push({ type: type, payload: payload });
+    if (tq.length > 200) tq = tq.slice(-200);
+    localStorage.setItem('neon-blockfall:tq', JSON.stringify(tq));
+    flushTelemetry();
+  } catch (e) {}
+}
+var flushing = false;
+function flushTelemetry() {
+  if (flushing || !tq.length || !navigator.onLine) return;
+  flushing = true;
+  var batch = tq.slice(0, 20);
+  var sends = batch.map(function (ev) {
+    return fetch(TELEMETRY_ENDPOINT, {
+      method: 'POST', keepalive: true,
+      headers: { 'Content-Type': 'application/json', apikey: SUPABASE_ANON_KEY,
+                 Authorization: 'Bearer ' + SUPABASE_ANON_KEY, Prefer: 'return=minimal' },
+      body: JSON.stringify({ site: 'neon-blockfall', path: '/telemetry/' + ev.type,
+        referer: JSON.stringify(ev.payload).slice(0, 500) })
+    }).then(function (r) { if (!r.ok) throw new Error(r.status); });
+  });
+  Promise.all(sends).then(function () {
+    tq = tq.slice(batch.length);
+    try { localStorage.setItem('neon-blockfall:tq', JSON.stringify(tq)); } catch (e) {}
+    flushing = false;
+    if (tq.length) flushTelemetry();
+  }).catch(function () { flushing = false; });
+}
+window.addEventListener('online', flushTelemetry);
+
+// ---------- 音效（WebAudio 合成，首次交互初始化） ----------
+var AC = null;
+function audio() {
+  if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
+  if (AC && AC.state === 'suspended') AC.resume();
+  return AC;
+}
+function tone(freq, dur, type, vol, delay, slideTo) {
+  if (!save.sound) return;
+  var ac = audio(); if (!ac) return;
+  var t0 = ac.currentTime + (delay || 0);
+  var o = ac.createOscillator(), g = ac.createGain();
+  o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t0);
+  if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+  g.gain.setValueAtTime(vol || 0.16, t0);
+  g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+  o.connect(g); g.connect(ac.destination);
+  o.start(t0); o.stop(t0 + dur + 0.02);
+}
+var SFX = {
+  place: function () { tone(180, 0.09, 'triangle', 0.22, 0, 90); },
+  invalid: function () { tone(140, 0.14, 'square', 0.07); },
+  clear: function (lines, streak) {
+    var base = 440 * Math.pow(2, Math.min(streak, 8) / 6);
+    for (var i = 0; i < Math.min(lines + 2, 6); i++) tone(base * Math.pow(2, i * 2 / 12), 0.16, 'sine', 0.16, i * 0.055);
+  },
+  fever: function () { for (var i = 0; i < 8; i++) tone(523 * Math.pow(2, i / 6), 0.2, 'sawtooth', 0.06, i * 0.06); },
+  coin: function () { tone(1320, 0.1, 'sine', 0.12); tone(1760, 0.16, 'sine', 0.12, 0.07); },
+  over: function () { [392, 330, 262, 196].forEach(function (f, i) { tone(f, 0.3, 'triangle', 0.16, i * 0.17); }); },
+  win: function () { [523, 659, 784, 1047].forEach(function (f, i) { tone(f, 0.26, 'sine', 0.16, i * 0.12); }); },
+  pop: function () { tone(700, 0.07, 'sine', 0.1, 0, 980); }
+};
+function vibrate(ms) { if (save.vibrate && navigator.vibrate) try { navigator.vibrate(ms); } catch (e) {} }
+
+// ---------- 游戏运行态 ----------
+var DAILY_TARGET = 600;
+var PROP_COST = { clearRow: 30, reroll: 20, rotate: 10, undo: 15, revive: 50 };
+var SHARE_CAPS = { revive: 3, reroll: 5, double: 3 };
+var state = null;
+var selected = -1;      // 点选兜底选中的 tray 下标
+var armedProp = null;   // 'clearRow' | 'rotate'
+var gameCoinsSettled = false;
+var dailyRewardGiven = false;
+var sessionStart = Date.now();
+
+function todayStr(d) {
+  d = d || new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+function newGame(mode) {
+  settleCoins(false); // 中途开新局：上一局金币减半结算
+  state = L.createGame({ mode: mode, dateStr: todayStr(), dailyTarget: DAILY_TARGET,
+    seed: mode === 'daily' ? L.hashSeed('neon-daily-' + todayStr()) : Math.floor(Math.random() * 1e9) });
+  selected = -1; armedProp = null; gameCoinsSettled = false; dailyRewardGiven = false;
+  save.mode = mode;
+  track('game_start', { mode: mode });
+  if (mode === 'daily') track('daily_start', { date: todayStr(), streak: save.dailyStreak });
+  saveProgress(); renderAll();
+}
+function settleCoins(doubled) {
+  if (!state || gameCoinsSettled || state.coinsEarned <= 0) { if (state) gameCoinsSettled = true; return 0; }
+  var gain = doubled ? state.coinsEarned * 2 : Math.floor(state.coinsEarned / 2);
+  save.coins += gain;
+  gameCoinsSettled = true;
+  persist();
+  return gain;
+}
+function saveProgress() {
+  if (state && !state.over) save.inProgress = L.serialize(state);
+  else save.inProgress = null;
+  persist();
+}
+
+// ---------- 渲染 ----------
+var boardEl = $('board'), cellEls = [];
+for (var i = 0; i < 64; i++) { var d = document.createElement('div'); d.className = 'cell'; d.dataset.idx = i; boardEl.appendChild(d); cellEls.push(d); }
+var trayEl = $('tray'), slotEls = [];
+for (var s = 0; s < 3; s++) {
+  var slot = document.createElement('div'); slot.className = 'slot'; slot.dataset.idx = s;
+  trayEl.appendChild(slot); slotEls.push(slot);
+}
+function cellSize() { return boardEl.clientWidth / 8; }
+function renderBoard(preview) {
+  var sk = skin();
+  $('bg').style.background = sk.bg;
+  for (var i = 0; i < 64; i++) {
+    var el = cellEls[i], v = state.board[i];
+    el.className = 'cell' + (v ? ' filled' : '');
+    el.style.background = v ? sk.colors[(v - 1) % 8] : '';
+    el.style.boxShadow = v && sk.id === 'neon' ? '0 0 9px ' + sk.colors[(v - 1) % 8] + ',inset 0 -3px 0 rgba(0,0,0,.28),inset 0 2px 0 rgba(255,255,255,.35)' : '';
+  }
+  boardEl.classList.toggle('fever', !!state.fever);
+  if (preview) applyPreview(preview);
+}
+function applyPreview(pv) {
+  // pv: {piece,color,x,y,valid,rows,cols}
+  var sk = skin();
+  pv.piece.cells.forEach(function (c) {
+    var cx = pv.x + c[0], cy = pv.y + c[1];
+    if (cx < 0 || cy < 0 || cx >= 8 || cy >= 8) return;
+    var el = cellEls[cy * 8 + cx];
+    if (pv.valid) { el.classList.add('preview'); el.style.background = sk.colors[(pv.color - 1) % 8]; }
+    else el.classList.add('previewBad');
+  });
+  if (pv.valid) {
+    pv.rows.forEach(function (r) { for (var x = 0; x < 8; x++) cellEls[r * 8 + x].classList.add('willClear'); });
+    pv.cols.forEach(function (c) { for (var y = 0; y < 8; y++) cellEls[y * 8 + c].classList.add('willClear'); });
+  }
+}
+function miniGrid(piece, color, unit) {
+  var sk = skin();
+  var g = document.createElement('div');
+  g.className = 'mini';
+  g.style.gridTemplateColumns = 'repeat(' + piece.pw + ',' + unit + 'px)';
+  var filled = {};
+  piece.cells.forEach(function (c) { filled[c[0] + ',' + c[1]] = 1; });
+  for (var y = 0; y < piece.ph; y++) for (var x = 0; x < piece.pw; x++) {
+    var cell = document.createElement('div');
+    cell.style.width = unit + 'px'; cell.style.height = unit + 'px';
+    if (filled[x + ',' + y]) {
+      cell.style.background = sk.colors[(color - 1) % 8];
+      if (sk.id === 'neon') cell.style.boxShadow = '0 0 8px ' + sk.colors[(color - 1) % 8];
+    } else { cell.style.background = 'transparent'; cell.style.boxShadow = 'none'; }
+    g.appendChild(cell);
+  }
+  return g;
+}
+function renderTray() {
+  var unit = Math.max(15, Math.min(26, cellSize() * 0.52));
+  state.tray.forEach(function (slot, i) {
+    var el = slotEls[i];
+    el.innerHTML = '';
+    el.className = 'slot' + (!slot ? ' empty' : '') + (selected === i ? ' selected' : '') +
+      (slot && !L.anyPlacement(state.board, slot.piece) ? ' dead' : '');
+    if (slot) el.appendChild(miniGrid(slot.piece, slot.color, unit));
+  });
+}
+function renderHUD() {
+  $('score').textContent = state.score;
+  $('best').textContent = Math.max(save.best, state.score);
+  $('coins').textContent = save.coins;
+  $('streak').textContent = state.fever ? '🔥×2' : (state.streak > 0 ? '🔥' + state.streak : '—');
+  $('modeEndless').classList.toggle('on', state.mode === 'endless');
+  $('modeDaily').classList.toggle('on', state.mode === 'daily');
+  if (state.mode === 'daily') {
+    var done = save.lastDailyDone === todayStr();
+    $('dailyInfo').textContent = '🎯 ' + state.score + '/' + DAILY_TARGET + (done ? ' ' + t('doneMark') : '') +
+      (save.dailyStreak ? ' · ' + save.dailyStreak + '🔥' : '');
+  } else $('dailyInfo').textContent = '';
+  $('btnDaily').innerHTML = '📅' + (save.lastDailyDone !== todayStr() ? '<span class="dot"></span>' : '');
+  renderProps();
+}
+var PROPS = [
+  { id: 'clearRow', ic: '🧹', key: 'clearRow' },
+  { id: 'reroll', ic: '🔄', key: 'reroll' },
+  { id: 'rotate', ic: '⟳', key: 'rotate' },
+  { id: 'undo', ic: '↩️', key: 'undo' }
+];
+function renderProps() {
+  var wrap = $('props');
+  wrap.innerHTML = '';
+  PROPS.forEach(function (p) {
+    var b = document.createElement('button');
+    b.className = 'prop' + (armedProp === p.id ? ' armed' : '');
+    b.id = 'prop-' + p.id;
+    b.innerHTML = '<span class="ic">' + p.ic + '</span>' + t(p.key) + ' <span class="cost">🪙' + PROP_COST[p.id] + '</span>';
+    b.addEventListener('click', function () { useProp(p.id); });
+    wrap.appendChild(b);
+  });
+  var share = document.createElement('button');
+  share.className = 'prop'; share.id = 'prop-share';
+  share.innerHTML = '<span class="ic">🎁</span>' + t('reroll') + ' <span class="cost">📤</span>';
+  share.title = t('freeReroll');
+  share.addEventListener('click', function () { shareReward('reroll'); });
+  wrap.appendChild(share);
+}
+function renderAll() { renderBoard(); renderTray(); renderHUD(); applyI18n(); }
+function applyI18n() {
+  document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+  $('logoTxt').textContent = t('logo');
+  $('bestLbl').textContent = t('best');
+  $('streakLbl').textContent = t('streak');
+  $('btnLang').textContent = lang === 'zh' ? 'EN' : '中文';
+  $('btnSound').textContent = save.sound ? '🔊' : '🔇';
+  document.querySelectorAll('[data-i18n]').forEach(function (el) { el.textContent = t(el.dataset.i18n); });
+}
+
+// ---------- 粒子 ----------
+var fx = $('fx'), fxCtx = fx.getContext('2d'), particles = [], fxRunning = false;
+function sizeFx() {
+  var r = boardEl.getBoundingClientRect();
+  fx.width = r.width * devicePixelRatio; fx.height = r.height * devicePixelRatio;
+  fx.style.width = r.width + 'px'; fx.style.height = r.height + 'px';
+}
+function burst(cellsIdx, intensity) {
+  sizeFx();
+  var sk = skin(), cs = fx.width / 8;
+  cellsIdx.forEach(function (idx) {
+    var cx = (idx % 8 + 0.5) * cs, cy = (Math.floor(idx / 8) + 0.5) * cs;
+    var color = sk.colors[Math.floor(Math.random() * 8)];
+    var n = Math.round((state.fever ? 7 : 4) * intensity);
+    for (var i = 0; i < n; i++) {
+      var a = Math.random() * Math.PI * 2, sp = (0.6 + Math.random() * 2.2) * intensity * devicePixelRatio;
+      particles.push({ x: cx, y: cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 1.2 * devicePixelRatio,
+        life: 1, decay: 0.016 + Math.random() * 0.02, size: (3 + Math.random() * 6) * devicePixelRatio,
+        color: color, shape: sk.shape, rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 0.3 });
+    }
+  });
+  if (particles.length > 900) particles = particles.slice(-900);
+  if (!fxRunning) { fxRunning = true; requestAnimationFrame(fxLoop); }
+}
+function fxLoop() {
+  fxCtx.clearRect(0, 0, fx.width, fx.height);
+  particles = particles.filter(function (p) { return p.life > 0; });
+  particles.forEach(function (p) {
+    p.x += p.vx; p.y += p.vy; p.vy += 0.09 * devicePixelRatio; p.life -= p.decay; p.rot += p.vr;
+    fxCtx.globalAlpha = Math.max(0, p.life);
+    fxCtx.fillStyle = p.color;
+    if (p.shape === 'circle') { fxCtx.beginPath(); fxCtx.arc(p.x, p.y, p.size / 2, 0, 6.29); fxCtx.fill(); }
+    else {
+      fxCtx.save(); fxCtx.translate(p.x, p.y); fxCtx.rotate(p.shape === 'chip' ? p.rot : 0);
+      var w = p.shape === 'chip' ? p.size * 1.7 : p.size, h = p.shape === 'chip' ? p.size * 0.45 : p.size;
+      fxCtx.fillRect(-w / 2, -h / 2, w, h); fxCtx.restore();
+    }
+  });
+  fxCtx.globalAlpha = 1;
+  if (particles.length) requestAnimationFrame(fxLoop);
+  else { fxRunning = false; fxCtx.clearRect(0, 0, fx.width, fx.height); }
+}
+function confetti() {
+  var all = [];
+  for (var i = 0; i < 64; i += 2) all.push(i);
+  burst(all, 1.6);
+  setTimeout(function () { burst(all, 1.3); }, 260);
+}
+function banner(text, color) {
+  var b = $('banner');
+  b.querySelector('span').textContent = text;
+  b.querySelector('span').style.color = color || '#ffd32a';
+  b.classList.remove('show'); void b.offsetWidth; b.classList.add('show');
+}
+function floatText(text, x, y, color) {
+  var el = document.createElement('div');
+  el.className = 'floatTxt'; el.textContent = text; el.style.color = color || '#fff';
+  el.style.left = x + 'px'; el.style.top = y + 'px';
+  $('boardWrap').appendChild(el);
+  setTimeout(function () { el.remove(); }, 950);
+}
+var toastTimer = 0;
+function toast(msg) {
+  var el = $('toast');
+  el.textContent = msg; el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { el.classList.remove('show'); }, 2200);
+}
+
+
+// ---------- 落子与反馈 ----------
+function afterPlace(ev, trayIdx, x, y) {
+  var sk = skin();
+  renderBoard();
+  // 落子格 pop
+  var slotPieceCells = [];
+  renderTray(); renderHUD();
+  var sc = $('score'); sc.classList.remove('pop'); void sc.offsetWidth; sc.classList.add('pop');
+  SFX.place();
+  if (ev.lines > 0) {
+    var intensity = ev.lines === 1 ? 0.8 : ev.lines === 2 ? 1.5 : 2.2;
+    var doFx = function () {
+      burst(ev.clearedCells, intensity);
+      if (ev.lines >= 2) {
+        banner(t(ev.lines === 2 ? 'combo2' : ev.lines === 3 ? 'combo3' : 'combo4'),
+          ev.lines >= 4 ? '#ff2ea6' : '#ffd32a');
+        boardEl.classList.remove('shake'); void boardEl.offsetWidth; boardEl.classList.add('shake');
+        vibrate(ev.lines >= 3 ? 70 : 40);
+      }
+      if (ev.feverStart) { setTimeout(function () { banner(t('fever'), '#ff9100'); }, ev.lines >= 2 ? 500 : 0); SFX.fever(); confetti(); }
+    };
+    if (ev.lines >= 2) setTimeout(doFx, 75); else doFx(); // 多线顿帧
+    SFX.clear(ev.lines, ev.streak);
+    var cs = cellSize();
+    floatText('+' + ev.points, (x + 0.5) * cs, y * cs, ev.fever ? '#ff9100' : '#fff');
+    if (ev.coins) setTimeout(function () { floatText('🪙+' + ev.coins, (x + 0.5) * cs, y * cs + 26, '#ffd32a'); }, 180);
+    track('line_clear', { lines: ev.lines, multi: ev.lines >= 2 ? 1 : 0, streak: ev.streak, fever: ev.fever ? 1 : 0, score: state.score });
+    if (ev.feverStart) track('fever', { score: state.score });
+    save.stats.totalClears++; save.stats.totalLines += ev.lines;
+    save.stats.maxMulti = Math.max(save.stats.maxMulti, ev.lines);
+    if (ev.feverStart) save.stats.totalFever++;
+  }
+  if (state.score > save.best) save.best = state.score;
+  checkDailyComplete();
+  checkAchievements();
+  saveProgress(); persist(); renderHUD();
+  if (ev.over) onGameOver();
+  else rescueCheck();
+}
+function rescueCheck() {
+  var legal = 0;
+  state.tray.forEach(function (s) { if (s) legal += L.allPlacements(state.board, s.piece).length; });
+  var danger = legal > 0 && legal <= 2;
+  document.querySelectorAll('.prop').forEach(function (b) { b.classList.toggle('hint', danger); });
+  if (danger) toast(t('rescueHint'));
+}
+function doPlace(trayIdx, x, y) {
+  var ev = L.place(state, trayIdx, x, y);
+  if (!ev) { SFX.invalid(); vibrate(30); return false; }
+  selected = -1; armedProp = null;
+  afterPlace(ev, trayIdx, x, y);
+  return true;
+}
+function onGameOver() {
+  SFX.over(); vibrate(120);
+  renderBoard(); renderTray();
+  var nm = L.nearMiss(state);
+  if (nm) {
+    cellEls[nm.blockCell].classList.add('nearMiss');
+    var slot = state.tray[nm.trayIdx];
+    if (slot) slot.piece.cells.forEach(function (c) {
+      var idx = (nm.y + c[1]) * 8 + (nm.x + c[0]);
+      if (idx !== nm.blockCell) cellEls[idx].classList.add('preview');
+    });
+  }
+  var isBest = state.score >= save.best && state.score > 0;
+  var dur = Math.round((Date.now() - state.startedAt) / 1000);
+  track('game_end', { mode: state.mode, score: state.score, dur_s: dur, moves: state.moves,
+    lines: state.linesTotal, multi: state.multiCount, fever: state.feverCount,
+    occ: Math.round(L.occupancy(state.board) * 100), cause: 'no_moves', revived: state.revived });
+  if (state.mode === 'daily') {
+    var td = todayStr();
+    if (state.score > (save.dailyBest[td] || 0)) save.dailyBest[td] = state.score;
+  }
+  save.inProgress = null; persist();
+  var show = function () {
+    $('overEmoji').textContent = isBest ? '🏆' : '💥';
+    $('overTitle').textContent = isBest ? t('newBest') : (nm ? t('nearMiss') : t('gameOver'));
+    $('overSub').textContent = state.mode === 'daily'
+      ? '🎯 ' + state.score + ' / ' + DAILY_TARGET + (save.lastDailyDone === todayStr() ? ' ' + t('doneMark') : '')
+      : '🧱 ' + state.linesTotal + ' · 💥×' + state.multiCount + ' · 🔥×' + state.feverCount;
+    $('ovScore').textContent = state.score;
+    $('ovBest').textContent = save.best;
+    $('ovCoins').textContent = '+' + Math.floor(state.coinsEarned / 2) + (state.coinsEarned ? ' (🪙' + state.coinsEarned + '÷2)' : '');
+    $('btnReviveShare').style.display = shareLeft('revive') > 0 ? '' : 'none';
+    $('btnDouble').style.display = state.coinsEarned > 0 && shareLeft('double') > 0 ? '' : 'none';
+    $('modalOver').classList.add('open');
+  };
+  if (isBest) { confetti(); SFX.win(); setTimeout(show, 1300); } // 庆祝先播后出面板
+  else setTimeout(show, 900);
+}
+function checkDailyComplete() {
+  if (state.mode !== 'daily' || dailyRewardGiven || state.score < DAILY_TARGET) return;
+  dailyRewardGiven = true;
+  var td = todayStr();
+  if (save.lastDailyDone !== td) {
+    var yesterday = todayStr(new Date(Date.now() - 86400000));
+    save.dailyStreak = save.lastDailyDone === yesterday ? save.dailyStreak + 1 : 1;
+    save.lastDailyDone = td;
+    save.stats.dailyDoneCount++;
+    var reward = 50 + Math.min(save.dailyStreak, 7) * 10;
+    save.coins += reward;
+    banner(t('dailyDone'), '#2ed573');
+    toast('🪙+' + reward + ' · ' + save.dailyStreak + '🔥');
+    SFX.win(); confetti();
+    track('daily_complete', { date: td, score: state.score, streak: save.dailyStreak });
+  }
+  if (state.score > (save.dailyBest[td] || 0)) save.dailyBest[td] = state.score;
+  persist();
+}
+function checkAchievements() {
+  ACH.forEach(function (a) {
+    if (save.achievements.indexOf(a.id) >= 0) return;
+    var ctx = { stats: save.stats, best: save.best, dailyStreak: save.dailyStreak, ownedSkins: save.ownedSkins };
+    if (a.check(ctx)) {
+      save.achievements.push(a.id);
+      save.coins += a.reward;
+      toast(a.ic + ' ' + t('achUnlock') + '：' + a[lang] + ' 🪙+' + a.reward);
+      SFX.coin();
+      persist();
+    }
+  });
+}
+
+// ---------- 道具与分享 ----------
+function spend(n) {
+  if (save.coins < n) { toast(t('notEnough')); SFX.invalid(); return false; }
+  save.coins -= n; persist(); renderHUD();
+  return true;
+}
+function useProp(id) {
+  audio();
+  if (state.over) return;
+  if (id === 'clearRow' || id === 'rotate') {
+    armedProp = armedProp === id ? null : id;
+    if (armedProp) toast(t(id === 'clearRow' ? 'tapRow' : 'tapPiece'));
+    renderProps();
+    return;
+  }
+  if (id === 'reroll') {
+    if (!spend(PROP_COST.reroll)) return;
+    L.propReroll(state); selected = -1;
+    SFX.pop(); saveProgress(); renderAll();
+    if (state.over) onGameOver();
+    return;
+  }
+  if (id === 'undo') {
+    if (!state.undoSnap) { toast(t('noUndo')); return; }
+    if (!spend(PROP_COST.undo)) return;
+    L.propUndo(state); selected = -1;
+    SFX.pop(); saveProgress(); renderAll();
+  }
+}
+function shareLeft(kind) {
+  var td = todayStr();
+  if (save.shareDay !== td) { save.shareDay = td; save.shareUsed = {}; persist(); }
+  return SHARE_CAPS[kind] - (save.shareUsed[kind] || 0);
+}
+function shareReward(kind) {
+  audio();
+  if (shareLeft(kind) <= 0) { toast(t('shareCap')); return; }
+  if (kind === 'revive') track('revive_click', { via: 'share', score: state.score });
+  var text = lang === 'zh'
+    ? '我在《霓虹方块》打了 ' + state.score + ' 分，来挑战我！'
+    : 'I scored ' + state.score + ' in Neon Blockfall — beat that!';
+  var url = location.origin + location.pathname;
+  var grant = function (viaCopy) {
+    save.shareUsed[kind] = (save.shareUsed[kind] || 0) + 1;
+    persist();
+    toast(viaCopy ? t('copied') : t('shareOk'));
+    SFX.coin();
+    if (kind === 'revive') doRevive();
+    else if (kind === 'reroll') {
+      L.propReroll(state); selected = -1; saveProgress(); renderAll();
+      if (state.over) onGameOver();
+    } else if (kind === 'double') {
+      var gain = settleCoins(true);
+      $('ovCoins').textContent = '+' + gain;
+      $('btnDouble').style.display = 'none';
+      renderHUD();
+    }
+  };
+  if (navigator.share) {
+    navigator.share({ title: 'Neon Blockfall', text: text, url: url })
+      .then(function () { grant(false); })
+      .catch(function () { toast(t('shareCancel')); }); // 取消不发奖
+  } else if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text + ' ' + url)
+      .then(function () { grant(true); })
+      .catch(function () { toast(t('shareCancel')); });
+  } else toast(t('shareCancel'));
+}
+function doRevive() {
+  var cleared = L.revive(state);
+  save.stats.totalRevives++;
+  gameCoinsSettled = false;
+  $('modalOver').classList.remove('open');
+  burst(cleared, 1.6); SFX.win(); vibrate(60);
+  checkAchievements();
+  saveProgress(); renderAll();
+}
+
+// ---------- 拖拽 + 点选 ----------
+var drag = null;
+function boardPosFromClient(cx, cy) {
+  var r = boardEl.getBoundingClientRect();
+  return { fx: (cx - r.left) / (r.width / 8), fy: (cy - r.top) / (r.height / 8), rect: r };
+}
+function dragAnchor(piece, cx, cy) {
+  // 块中心对准手指上方 1.2 格（不被手指挡住）
+  var p = boardPosFromClient(cx, cy);
+  return { x: Math.round(p.fx - piece.pw / 2), y: Math.round(p.fy - piece.ph / 2 - 1.1) };
+}
+function previewFor(trayIdx, x, y) {
+  var slot = state.tray[trayIdx];
+  if (!slot) return null;
+  var valid = L.canPlace(state.board, slot.piece, x, y);
+  var rows = [], cols = [];
+  if (valid) {
+    var sim = L.simulatePlace(state.board, slot.piece, x, y, slot.color);
+    rows = sim.rows; cols = sim.cols;
+  }
+  return { piece: slot.piece, color: slot.color, x: x, y: y, valid: valid, rows: rows, cols: cols };
+}
+slotEls.forEach(function (el, idx) {
+  el.addEventListener('pointerdown', function (e) {
+    audio();
+    if (state.over) return;
+    if (armedProp === 'rotate') {
+      if (!state.tray[idx]) return;
+      if (!spend(PROP_COST.rotate)) { armedProp = null; renderProps(); return; }
+      L.propRotate(state, idx);
+      armedProp = null; SFX.pop(); saveProgress(); renderAll();
+      return;
+    }
+    if (!state.tray[idx]) return;
+    e.preventDefault();
+    var slot = state.tray[idx];
+    drag = { idx: idx, startX: e.clientX, startY: e.clientY, moved: false, anchor: null };
+    var ghost = $('ghost');
+    ghost.innerHTML = '';
+    ghost.appendChild(miniGrid(slot.piece, slot.color, cellSize() - 3));
+    ghost.style.display = 'block';
+    moveGhost(e.clientX, e.clientY, slot.piece);
+    el.setPointerCapture && e.pointerId != null && el.setPointerCapture(e.pointerId);
+  });
+  el.addEventListener('pointermove', function (e) {
+    if (!drag || drag.idx !== idx) return;
+    if (Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) > 8) drag.moved = true;
+    var slot = state.tray[idx];
+    if (!slot) return;
+    moveGhost(e.clientX, e.clientY, slot.piece);
+    drag.anchor = dragAnchor(slot.piece, e.clientX, e.clientY);
+    renderBoard(previewFor(idx, drag.anchor.x, drag.anchor.y));
+  });
+  function endDrag(e) {
+    if (!drag || drag.idx !== idx) return;
+    var d = drag; drag = null;
+    $('ghost').style.display = 'none';
+    if (!d.moved) { // 点选兜底：选中/取消
+      selected = selected === idx ? -1 : idx;
+      SFX.pop(); renderTray(); renderBoard();
+      return;
+    }
+    if (d.anchor && doPlace(idx, d.anchor.x, d.anchor.y)) return;
+    SFX.invalid(); vibrate(25);
+    renderBoard(); renderTray();
+  }
+  el.addEventListener('pointerup', endDrag);
+  el.addEventListener('pointercancel', endDrag);
+});
+function moveGhost(cx, cy, piece) {
+  var ghost = $('ghost'), cs = cellSize();
+  ghost.style.left = (cx - piece.pw * cs / 2) + 'px';
+  ghost.style.top = (cy - piece.ph * cs / 2 - cs * 1.1) + 'px';
+}
+boardEl.addEventListener('pointerdown', function (e) {
+  audio();
+  if (state.over) return;
+  var p = boardPosFromClient(e.clientX, e.clientY);
+  var bx = Math.floor(p.fx), by = Math.floor(p.fy);
+  if (bx < 0 || by < 0 || bx >= 8 || by >= 8) return;
+  if (armedProp === 'clearRow') {
+    if (!spend(PROP_COST.clearRow)) { armedProp = null; renderProps(); return; }
+    var cleared = L.propClearRow(state, by);
+    armedProp = null;
+    burst(cleared, 1.2); SFX.clear(1, 0); vibrate(40);
+    saveProgress(); renderAll();
+    return;
+  }
+  if (selected >= 0 && state.tray[selected]) {
+    var piece = state.tray[selected].piece;
+    var x = bx - Math.floor(piece.pw / 2), y = by - Math.floor(piece.ph / 2);
+    // 尝试附近锚点，点哪放哪附近能放的位置
+    var tries = [[x, y], [bx, by], [x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1], [bx - piece.pw + 1, by - piece.ph + 1]];
+    for (var i = 0; i < tries.length; i++) {
+      if (L.canPlace(state.board, piece, tries[i][0], tries[i][1])) { doPlace(selected, tries[i][0], tries[i][1]); return; }
+    }
+    SFX.invalid(); vibrate(25);
+  }
+});
+
+// ---------- 弹窗与按钮 ----------
+function openModal(id) { $(id).classList.add('open'); }
+function closeModal(id) { $(id).classList.remove('open'); }
+document.querySelectorAll('[data-close]').forEach(function (b) {
+  b.addEventListener('click', function () { closeModal(b.dataset.close); });
+});
+document.querySelectorAll('.modal').forEach(function (m) {
+  m.addEventListener('pointerdown', function (e) { if (e.target === m && m.id !== 'modalOver') m.classList.remove('open'); });
+});
+function renderSkins() {
+  $('skinCoins').textContent = save.coins;
+  var grid = $('skinGrid'); grid.innerHTML = '';
+  SKINS.forEach(function (sk) {
+    var owned = save.ownedSkins.indexOf(sk.id) >= 0;
+    var card = document.createElement('div');
+    card.className = 'skincard' + (save.skin === sk.id ? ' on' : '') + (owned ? '' : ' locked');
+    card.dataset.skin = sk.id;
+    var sw = sk.colors.slice(0, 4).map(function (c) { return '<i style="background:' + c + '"></i>'; }).join('');
+    card.innerHTML = '<div class="sw">' + sw + '</div><div class="nm">' + sk[lang] + '</div>' +
+      '<div class="pr">' + (save.skin === sk.id ? '✅ ' + t('owned') : owned ? t('use') : '🪙 ' + sk.price) + '</div>';
+    card.addEventListener('click', function () {
+      if (!owned) {
+        if (!spend(sk.price)) return;
+        save.ownedSkins.push(sk.id);
+        checkAchievements();
+      }
+      save.skin = sk.id; persist();
+      SFX.pop(); renderSkins(); renderAll();
+    });
+    grid.appendChild(card);
+  });
+  $('swSound').classList.toggle('on', save.sound);
+  $('swVibrate').classList.toggle('on', save.vibrate);
+}
+function renderAch() {
+  $('achSub').textContent = save.achievements.length + ' / ' + ACH.length + ' · 🎨 ' +
+    save.ownedSkins.length + '/' + SKINS.length;
+  var list = $('achList'); list.innerHTML = '';
+  ACH.forEach(function (a) {
+    var done = save.achievements.indexOf(a.id) >= 0;
+    var row = document.createElement('div');
+    row.className = 'achrow' + (done ? ' done' : '');
+    row.innerHTML = '<div class="ic">' + (done ? a.ic : '🔒') + '</div><div class="tx"><b>' + a[lang] +
+      '</b><span>' + (done ? '✅' : t('locked')) + '</span></div><div class="rw">🪙+' + a.reward + '</div>';
+    list.appendChild(row);
+  });
+}
+function renderDaily() {
+  var td = todayStr();
+  $('dailySub').textContent = t('dailySub') + ' · ' + td;
+  $('dTarget').textContent = DAILY_TARGET;
+  $('dStreak').textContent = save.dailyStreak + '🔥';
+  $('dBest').textContent = save.dailyBest[td] || 0;
+}
+$('btnSkin').addEventListener('click', function () { audio(); renderSkins(); openModal('modalSkin'); });
+$('btnAch').addEventListener('click', function () { audio(); renderAch(); openModal('modalAch'); });
+$('btnDaily').addEventListener('click', function () { audio(); renderDaily(); openModal('modalDaily'); });
+$('btnStartDaily').addEventListener('click', function () { closeModal('modalDaily'); newGame('daily'); });
+$('modeEndless').addEventListener('click', function () { if (state.mode !== 'endless') newGame('endless'); });
+$('modeDaily').addEventListener('click', function () { if (state.mode !== 'daily') { renderDaily(); openModal('modalDaily'); } });
+$('btnSound').addEventListener('click', function () {
+  save.sound = !save.sound; persist(); applyI18n(); if (save.sound) SFX.pop();
+});
+$('swSound').addEventListener('click', function () { save.sound = !save.sound; persist(); renderSkins(); applyI18n(); });
+$('swVibrate').addEventListener('click', function () { save.vibrate = !save.vibrate; persist(); renderSkins(); vibrate(40); });
+$('btnLang').addEventListener('click', function () {
+  lang = lang === 'zh' ? 'en' : 'zh';
+  save.lang = lang; persist();
+  renderAll(); renderSkins(); renderAch(); renderDaily();
+});
+$('btnAgain').addEventListener('click', function () {
+  settleCoins(false);
+  closeModal('modalOver');
+  newGame(state.mode);
+});
+$('btnReviveShare').addEventListener('click', function () { shareReward('revive'); });
+$('btnDouble').addEventListener('click', function () { shareReward('double'); });
+$('btnReviveCoin').addEventListener('click', function () {
+  track('revive_click', { via: 'coin', score: state.score });
+  if (!spend(PROP_COST.revive)) return;
+  doRevive();
+});
+window.addEventListener('resize', function () { renderTray(); sizeFx(); });
+document.addEventListener('visibilitychange', function () { if (document.hidden) { saveProgress(); flushTelemetry(); } });
+
+// ---------- 启动：恢复进行中局面或新开 ----------
+(function init() {
+  var restored = null;
+  if (save.inProgress) {
+    try { restored = L.deserialize(save.inProgress); } catch (e) { restored = null; }
+    if (restored && restored.over) restored = null;
+    if (restored && restored.mode === 'daily' && restored.dateStr !== todayStr()) restored = null;
+  }
+  if (restored) {
+    state = restored;
+    gameCoinsSettled = false;
+    dailyRewardGiven = state.mode === 'daily' && state.score >= DAILY_TARGET;
+    renderAll();
+  } else {
+    state = L.createGame({ mode: 'endless', dailyTarget: DAILY_TARGET });
+    track('game_start', { mode: 'endless' });
+    saveProgress(); renderAll();
+  }
+  track('session_start', { mode: state.mode, restored: restored ? 1 : 0 });
+  sizeFx();
+})();
+
+// 验收读状态
+window.__gameState = function () {
+  return {
+    mode: state.mode, score: state.score, best: save.best, coins: save.coins,
+    coinsEarned: state.coinsEarned, round: state.round, moves: state.moves,
+    streak: state.streak, fever: state.fever, over: state.over,
+    linesTotal: state.linesTotal, multiCount: state.multiCount, feverCount: state.feverCount,
+    occupancy: Math.round(L.occupancy(state.board) * 100) / 100,
+    board: state.board.slice(),
+    tray: state.tray.map(function (s) { return s ? { name: s.piece.name, cells: s.piece.cells, color: s.color } : null; }),
+    skin: save.skin, ownedSkins: save.ownedSkins.slice(), achievements: save.achievements.slice(),
+    dailyStreak: save.dailyStreak, lastDailyDone: save.lastDailyDone, lang: lang,
+    unlockTotal: SKINS.length + ACH.length + PROPS.length
+  };
+};
+window.__neon = { logic: L, getState: function () { return state; }, newGame: newGame };
+})();
+
+</script>
+</body>
+</html>

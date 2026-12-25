@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Neon Blockfall 霓虹方块</title>
+<meta name="description" content="Drag blocks, fill rows and columns, chain combos and Fever. Daily challenge, skins and rescue tools.">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;padding:0;height:100%;overscroll-behavior:none}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;color:#fff;overflow:hidden;touch-action:none}
+#bg{position:fixed;inset:0;z-index:0;transition:background .5s}
+#app{position:relative;z-index:1;max-width:480px;margin:0 auto;height:100dvh;display:flex;flex-direction:column;padding:8px 10px calc(8px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;gap:6px}
+.logo{font-weight:900;font-size:15px;letter-spacing:.5px;text-shadow:0 0 12px rgba(0,229,255,.8);white-space:nowrap}
+.spacer{flex:1}
+.pill{display:flex;align-items:center;gap:4px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:5px 8px;font-weight:800;font-size:13px;min-height:34px}
+.iconbtn{width:36px;height:38px;flex:none;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.12);color:#fff;font-size:19px;cursor:pointer;display:flex;align-items:center;justify-content:center;position:relative}
+.iconbtn:active{transform:scale(.93)}
+.iconbtn .dot{position:absolute;top:3px;right:3px;width:9px;height:9px;border-radius:50%;background:#ff4757;box-shadow:0 0 6px #ff4757}
+#scorebar{display:flex;align-items:flex-end;justify-content:center;gap:14px;margin:2px 0 4px}
+#score{font-size:44px;font-weight:900;line-height:1;text-shadow:0 0 18px rgba(255,255,255,.45);font-variant-numeric:tabular-nums}
+#score.pop{animation:scorePop .25s}
+@keyframes scorePop{40%{transform:scale(1.18)}}
+.bestbox{text-align:center;font-size:11px;opacity:.85;line-height:1.15}
+.bestbox b{font-size:17px;display:block}
+#modebar{display:flex;gap:8px;justify-content:center;align-items:center;margin-bottom:6px;min-height:34px}
+.modebtn{border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.1);color:#fff;border-radius:999px;padding:7px 16px;font-size:14px;font-weight:800;cursor:pointer;min-height:36px}
+.modebtn.on{background:#fff;color:#14142b}
+#dailyInfo{font-size:13px;font-weight:700;opacity:.95}
+#boardWrap{position:relative;margin:0 auto;width:min(94vw,480px,58dvh)}
+#board{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;padding:6px;border-radius:16px;background:rgba(10,10,28,.72);border:1px solid rgba(255,255,255,.16);box-shadow:0 10px 34px rgba(0,0,0,.45),inset 0 0 24px rgba(0,0,0,.35);transition:box-shadow .3s}
+#board.fever{box-shadow:0 0 34px 6px rgba(255,170,0,.75),0 10px 34px rgba(0,0,0,.45);animation:feverPulse .8s infinite alternate}
+@keyframes feverPulse{from{filter:brightness(1)}to{filter:brightness(1.22)}}
+#board.shake{animation:shake .32s}
+@keyframes shake{20%{transform:translate(-5px,2px)}40%{transform:translate(5px,-2px)}60%{transform:translate(-4px,-2px)}80%{transform:translate(3px,2px)}}
+.cell{aspect-ratio:1;border-radius:20%;background:rgba(255,255,255,.07);position:relative}
+.cell.filled{box-shadow:inset 0 -3px 0 rgba(0,0,0,.28),inset 0 2px 0 rgba(255,255,255,.35)}
+.cell.preview{outline:2px solid rgba(255,255,255,.9);outline-offset:-2px;filter:brightness(1.5)}
+.cell.previewBad{outline:2px solid #ff4757;outline-offset:-2px;background:rgba(255,71,87,.4)!important}
+.cell.willClear{filter:brightness(1.9) saturate(1.4);box-shadow:0 0 12px 2px rgba(255,255,255,.85)}
+.cell.nearMiss{animation:nearPulse .6s infinite alternate;outline:3px solid #ffd32a;outline-offset:-3px;z-index:2}
+@keyframes nearPulse{from{filter:brightness(1)}to{filter:brightness(2)}}
+.cell.justPlaced{animation:placePop .22s}
+@keyframes placePop{0%{transform:scale(.6)}60%{transform:scale(1.14)}100%{transform:scale(1)}}
+#fx{position:absolute;inset:0;pointer-events:none;z-index:5}
+#banner{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:6}
+#banner span{font-size:46px;font-weight:900;text-shadow:0 0 24px currentColor;opacity:0;transform:scale(.6)}
+#banner.show span{animation:bannerIn 1s forwards}
+@keyframes bannerIn{15%{opacity:1;transform:scale(1.15)}30%{transform:scale(1)}75%{opacity:1}100%{opacity:0;transform:translateY(-26px)}}
+.floatTxt{position:absolute;font-weight:900;font-size:22px;text-shadow:0 2px 8px rgba(0,0,0,.6);pointer-events:none;z-index:7;animation:floatUp .9s forwards}
+@keyframes floatUp{to{transform:translateY(-52px);opacity:0}}
+#tray{display:flex;gap:10px;justify-content:center;margin:10px auto 4px;width:min(94vw,480px)}
+.slot{flex:1;height:calc(min(94vw,480px,58dvh)/3.4);max-height:118px;background:rgba(255,255,255,.08);border:1px dashed rgba(255,255,255,.22);border-radius:14px;display:flex;align-items:center;justify-content:center;position:relative;cursor:grab;touch-action:none}
+.slot.selected{border:2px solid #ffd32a;background:rgba(255,211,42,.14)}
+.slot.dead{opacity:.38;filter:grayscale(.7)}
+.slot.empty{opacity:.35}
+.mini{display:grid;gap:2px;pointer-events:none}
+.mini div{border-radius:22%;box-shadow:inset 0 -2px 0 rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.35)}
+#ghost{position:fixed;z-index:50;pointer-events:none;display:none;filter:drop-shadow(0 8px 14px rgba(0,0,0,.5))}
+#props{display:flex;gap:8px;justify-content:center;margin:6px auto 0;width:min(94vw,480px)}
+.prop{flex:1;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.12);color:#fff;border-radius:14px;padding:6px 2px 5px;cursor:pointer;font-size:12px;font-weight:800;line-height:1.25;min-height:52px}
+.prop .ic{font-size:21px;display:block}
+.prop .cost{color:#ffd32a;font-size:12px}
+.prop:active{transform:scale(.94)}
+.prop.armed{outline:3px solid #ffd32a;background:rgba(255,211,42,.2)}
+.prop.hint{animation:hintPulse .7s infinite alternate}
+@keyframes hintPulse{from{box-shadow:none}to{box-shadow:0 0 16px 3px rgba(255,211,42,.8)}}
+.prop:disabled{opacity:.45}
+#toast{position:fixed;left:50%;bottom:18%;transform:translateX(-50%) translateY(20px);background:rgba(16,16,36,.94);border:1px solid rgba(255,255,255,.3);padding:10px 18px;border-radius:999px;font-weight:800;font-size:15px;opacity:0;pointer-events:none;transition:.25s;z-index:90;max-width:92vw;text-align:center}
+#toast.show{opacity:1;transform:translateX(-50%)}
+.modal{position:fixed;inset:0;background:rgba(6,6,20,.68);display:none;align-items:center;justify-content:center;z-index:80;padding:16px}
+.modal.open{display:flex}
+.panel{background:linear-gradient(165deg,#23234a,#14142e);border:1px solid rgba(255,255,255,.25);border-radius:22px;padding:20px 18px;width:min(94vw,420px);max-height:88dvh;overflow-y:auto;box-shadow:0 24px 60px rgba(0,0,0,.6);animation:panelIn .28s;text-align:center}
+@keyframes panelIn{from{transform:scale(.85) translateY(24px);opacity:0}}
+.panel h2{margin:0 0 4px;font-size:26px}
+.panel .big{font-size:56px;line-height:1.1}
+.panel .sub{opacity:.85;font-size:14px;margin:4px 0 12px}
+.bigbtn{display:block;width:100%;border:none;border-radius:16px;padding:15px;font-size:19px;font-weight:900;cursor:pointer;margin:8px 0;color:#14142b;background:linear-gradient(180deg,#ffe259,#ffa751);box-shadow:0 6px 0 #c77414}
+.bigbtn:active{transform:translateY(3px);box-shadow:0 2px 0 #c77414}
+.ghostbtn{display:block;width:100%;border:1px solid rgba(255,255,255,.35);border-radius:16px;padding:12px;font-size:16px;font-weight:800;cursor:pointer;margin:8px 0;color:#fff;background:rgba(255,255,255,.1)}
+.ghostbtn:active{transform:scale(.97)}
+.statgrid{display:flex;gap:8px;margin:12px 0}
+.statgrid div{flex:1;background:rgba(255,255,255,.09);border-radius:14px;padding:9px 2px}
+.statgrid b{font-size:21px;display:block}
+.statgrid span{font-size:11px;opacity:.8}
+.skingrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}
+.skincard{border:2px solid rgba(255,255,255,.2);border-radius:16px;padding:10px 4px;cursor:pointer;background:rgba(255,255,255,.06)}
+.skincard.on{border-color:#ffd32a;box-shadow:0 0 14px rgba(255,211,42,.5)}
+.skincard .sw{display:flex;gap:3px;justify-content:center;margin-bottom:6px}
+.skincard .sw i{width:16px;height:16px;border-radius:4px;display:block}
+.skincard .nm{font-size:13px;font-weight:800}
+.skincard .pr{font-size:12px;color:#ffd32a;font-weight:800}
+.skincard.locked{opacity:.75}
+.achrow{display:flex;align-items:center;gap:10px;text-align:left;background:rgba(255,255,255,.07);border-radius:14px;padding:9px 12px;margin:7px 0}
+.achrow .ic{font-size:26px}
+.achrow .tx{flex:1}.achrow .tx b{font-size:14px;display:block}.achrow .tx span{font-size:12px;opacity:.75}
+.achrow.done{outline:1px solid rgba(255,211,42,.6)}
+.achrow .rw{color:#ffd32a;font-weight:800;font-size:13px;white-space:nowrap}
+.setrow{display:flex;justify-content:space-between;align-items:center;padding:10px 4px;font-weight:800;font-size:15px}
+.switch{width:54px;height:30px;border-radius:999px;background:rgba(255,255,255,.2);position:relative;cursor:pointer;border:none;flex:none}
+.switch::after{content:'';position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s}
+.switch.on{background:#2ed573}.switch.on::after{left:27px}
+.closeX{float:right}
+@media (max-height:700px){#score{font-size:34px}.logo{font-size:15px}}
+</style>
+</head>
+<body>
+<div id="bg"></div>
+<div id="app">
+  <header>
+    <div class="logo">🟦 <span id="logoTxt">霓虹方块</span></div>
+    <div class="spacer"></div>
+    <div class="pill">🪙 <span id="coins">0</span></div>
+    <button class="iconbtn" id="btnDaily" title="Daily">📅</button>
+    <button class="iconbtn" id="btnSkin" title="Skins">🎨</button>
+    <button class="iconbtn" id="btnAch" title="Trophies">🏆</button>
+    <button class="iconbtn" id="btnSound" title="Sound">🔊</button>
+    <button class="iconbtn" id="btnLang" title="Language">EN</button>
+  </header>
+  <div id="scorebar">
+    <div class="bestbox"><span id="bestLbl">最高</span><b id="best">0</b></div>
+    <div id="score">0</div>
+    <div class="bestbox"><span id="streakLbl">连击</span><b id="streak">—</b></div>
+  </div>
+  <div id="modebar">
+    <button class="modebtn on" id="modeEndless">♾️ <span data-i18n="endless">无尽</span></button>
+    <button class="modebtn" id="modeDaily">📅 <span data-i18n="daily">每日</span></button>
+    <span id="dailyInfo"></span>
+  </div>
+  <div id="boardWrap">
+    <div id="board"></div>
+    <canvas id="fx"></canvas>
+    <div id="banner"><span></span></div>
+  </div>
+  <div id="tray"></div>
+  <div id="props"></div>
+</div>
+<div id="ghost"></div>
+<div id="toast"></div>
+
+<div class="modal" id="modalOver"><div class="panel">
+  <div class="big" id="overEmoji">💥</div>
+  <h2 id="overTitle">就差一块！</h2>
+  <div class="sub" id="overSub"></div>
+  <div class="statgrid">
+    <div><b id="ovScore">0</b><span data-i18n="score">分数</span></div>
+    <div><b id="ovBest">0</b><span data-i18n="best">最高</span></div>
+    <div><b id="ovCoins">+0</b><span>🪙</span></div>
+  </div>
+  <button class="bigbtn" id="btnReviveShare">📤 <span data-i18n="reviveShare">分享复活 · 清3行</span></button>
+  <button class="ghostbtn" id="btnReviveCoin">🪙 50 · <span data-i18n="revive">复活清3行</span></button>
+  <button class="ghostbtn" id="btnDouble">📤 <span data-i18n="doubleCoins">分享得双倍金币</span></button>
+  <button class="bigbtn" id="btnAgain">▶️ <span data-i18n="again">再来一局</span></button>
+</div></div>
+
+<div class="modal" id="modalSkin"><div class="panel">
+  <button class="iconbtn closeX" data-close="modalSkin">✕</button>
+  <h2>🎨 <span data-i18n="skins">皮肤</span></h2>
+  <div class="sub">🪙 <span id="skinCoins">0</span></div>
+  <div class="skingrid" id="skinGrid"></div>
+  <div class="setrow"><span>🔊 <span data-i18n="sound">音效</span></span><button class="switch on" id="swSound"></button></div>
+  <div class="setrow"><span>📳 <span data-i18n="vibrate">震动</span></span><button class="switch on" id="swVibrate"></button></div>
+</div></div>
+
+<div class="modal" id="modalAch"><div class="panel">
+  <button class="iconbtn closeX" data-close="modalAch">✕</button>
+  <h2>🏆 <span data-i18n="achievements">成就</span></h2>
+  <div class="sub" id="achSub"></div>
+  <div id="achList"></div>
+</div></div>
+
+<div class="modal" id="modalDaily"><div class="panel">
+  <button class="iconbtn closeX" data-close="modalDaily">✕</button>
+  <div class="big">📅</div>
+  <h2 data-i18n="dailyTitle">每日挑战</h2>
+  <div class="sub" id="dailySub"></div>
+  <div class="statgrid">
+    <div><b id="dTarget">600</b><span data-i18n="target">达标线</span></div>
+    <div><b id="dStreak">0🔥</b><span data-i18n="signStreak">连签</span></div>
+    <div><b id="dBest">0</b><span data-i18n="todayBest">今日最佳</span></div>
+  </div>
+  <button class="bigbtn" id="btnStartDaily">▶️ <span data-i18n="startDaily">开始今日挑战</span></button>
+</div></div>
+
+<script>
+/*__LOGIC__*/
+</script>
+<script>
+/*__UI__*/
+</script>
+</body>
+</html>
