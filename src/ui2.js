@@ -24,7 +24,7 @@ function afterPlace(ev, trayIdx, x, y) {
     SFX.clear(ev.lines, ev.streak);
     var cs = cellSize();
     floatText('+' + ev.points, (x + 0.5) * cs, y * cs, ev.fever ? '#ff9100' : '#fff');
-    if (ev.coins) setTimeout(function () { floatText('🪙+' + ev.coins, (x + 0.5) * cs, y * cs + 26, '#ffd32a'); }, 180);
+    if (ev.coins) setTimeout(function () { floatText('+' + ev.coins, (x + 0.5) * cs, y * cs + 26, '#ffd32a'); }, 180);
     track('line_clear', { lines: ev.lines, multi: ev.lines >= 2 ? 1 : 0, streak: ev.streak, fever: ev.fever ? 1 : 0, score: state.score });
     if (ev.feverStart) track('fever', { score: state.score });
     save.stats.totalClears++; save.stats.totalLines += ev.lines;
@@ -76,14 +76,14 @@ function onGameOver() {
   }
   save.inProgress = null; persist();
   var show = function () {
-    $('overEmoji').textContent = isBest ? '🏆' : '💥';
+    $('overImg').src = ART.icons[isBest ? 'trophy' : 'mascot'];
     $('overTitle').textContent = isBest ? t('newBest') : (nm ? t('nearMiss') : t('gameOver'));
     $('overSub').textContent = state.mode === 'daily'
-      ? '🎯 ' + state.score + ' / ' + DAILY_TARGET + (save.lastDailyDone === todayStr() ? ' ' + t('doneMark') : '')
-      : '🧱 ' + state.linesTotal + ' · 💥×' + state.multiCount + ' · 🔥×' + state.feverCount;
+      ? state.score + ' / ' + DAILY_TARGET + (save.lastDailyDone === todayStr() ? ' ' + t('doneMark') : '')
+      : state.linesTotal + ' · ×' + state.multiCount + ' · ×' + state.feverCount;
     $('ovScore').textContent = state.score;
     $('ovBest').textContent = save.best;
-    $('ovCoins').textContent = '+' + Math.floor(state.coinsEarned / 2) + (state.coinsEarned ? ' (🪙' + state.coinsEarned + '÷2)' : '');
+    $('ovCoins').textContent = '+' + Math.floor(state.coinsEarned / 2) + (state.coinsEarned ? ' (' + state.coinsEarned + '÷2)' : '');
     $('btnReviveShare').style.display = shareLeft('revive') > 0 ? '' : 'none';
     $('btnDouble').style.display = state.coinsEarned > 0 && shareLeft('double') > 0 ? '' : 'none';
     $('modalOver').classList.add('open');
@@ -103,7 +103,7 @@ function checkDailyComplete() {
     var reward = 50 + Math.min(save.dailyStreak, 7) * 10;
     save.coins += reward;
     banner(t('dailyDone'), '#2ed573');
-    toast('🪙+' + reward + ' · ' + save.dailyStreak + '🔥');
+    toast(t('dailyReward') + ' +' + reward + ' · ' + save.dailyStreak);
     SFX.win(); confetti();
     track('daily_complete', { date: td, score: state.score, streak: save.dailyStreak });
   }
@@ -117,7 +117,7 @@ function checkAchievements() {
     if (a.check(ctx)) {
       save.achievements.push(a.id);
       save.coins += a.reward;
-      toast(a.ic + ' ' + t('achUnlock') + '：' + a[lang] + ' 🪙+' + a.reward);
+      toast(t('achUnlock') + '：' + a[lang] + ' +' + a.reward);
       SFX.coin();
       persist();
     }
@@ -323,9 +323,8 @@ function renderSkins() {
     var card = document.createElement('div');
     card.className = 'skincard' + (save.skin === sk.id ? ' on' : '') + (owned ? '' : ' locked');
     card.dataset.skin = sk.id;
-    var sw = sk.colors.slice(0, 4).map(function (c) { return '<i style="background:' + c + '"></i>'; }).join('');
-    card.innerHTML = '<div class="sw">' + sw + '</div><div class="nm">' + sk[lang] + '</div>' +
-      '<div class="pr">' + (save.skin === sk.id ? '✅ ' + t('owned') : owned ? t('use') : '🪙 ' + sk.price) + '</div>';
+    card.innerHTML = '<img class="thumb" src="' + (ART.skins[sk.id] || '') + '" alt=""><div class="nm">' + sk[lang] + '</div>' +
+      '<div class="pr">' + (save.skin === sk.id ? t('owned') : owned ? t('use') : iconImg('coin') + ' ' + sk.price) + '</div>';
     card.addEventListener('click', function () {
       if (!owned) {
         if (!spend(sk.price)) return;
@@ -341,15 +340,15 @@ function renderSkins() {
   $('swVibrate').classList.toggle('on', save.vibrate);
 }
 function renderAch() {
-  $('achSub').textContent = save.achievements.length + ' / ' + ACH.length + ' · 🎨 ' +
+  $('achSub').textContent = save.achievements.length + ' / ' + ACH.length + ' · ' +
     save.ownedSkins.length + '/' + SKINS.length;
   var list = $('achList'); list.innerHTML = '';
   ACH.forEach(function (a) {
     var done = save.achievements.indexOf(a.id) >= 0;
     var row = document.createElement('div');
     row.className = 'achrow' + (done ? ' done' : '');
-    row.innerHTML = '<div class="ic">' + (done ? a.ic : '🔒') + '</div><div class="tx"><b>' + a[lang] +
-      '</b><span>' + (done ? '✅' : t('locked')) + '</span></div><div class="rw">🪙+' + a.reward + '</div>';
+    row.innerHTML = '<div class="ic"><img src="' + ART.icons[done ? a.ic : 'target'] + '" alt=""' + (done ? '' : ' style="filter:grayscale(1);opacity:.45"') + '></div><div class="tx"><b>' + a[lang] +
+      '</b><span>' + (done ? t('owned') : t('locked')) + '</span></div><div class="rw">' + iconImg('coin') + '+' + a.reward + '</div>';
     list.appendChild(row);
   });
 }
@@ -357,7 +356,7 @@ function renderDaily() {
   var td = todayStr();
   $('dailySub').textContent = t('dailySub') + ' · ' + td;
   $('dTarget').textContent = DAILY_TARGET;
-  $('dStreak').textContent = save.dailyStreak + '🔥';
+  $('dStreak').innerHTML = iconImg('flame', 'md') + ' ' + save.dailyStreak;
   $('dBest').textContent = save.dailyBest[td] || 0;
 }
 $('btnSkin').addEventListener('click', function () { audio(); renderSkins(); openModal('modalSkin'); });
@@ -434,7 +433,8 @@ window.__gameState = function () {
     achTotal: ACH.length, skinFx: skin().shape, skinWave: skin().wave,
     telemetry: { queue: tq.length, fails: telFails, retryInMs: Math.max(0, telNextRetryAt - Date.now()) },
     serialized: L.serialize(state),
-    unlockTotal: SKINS.length + ACH.length + PROPS.length
+    unlockTotal: SKINS.length + ACH.length + PROPS.length,
+    art: { bg: !!ART.bg, tiles: ART.tiles.length, icons: Object.keys(ART.icons).length, skins: Object.keys(ART.skins).length }
   };
 };
 window.__neon = { logic: L, getState: function () { return state; }, newGame: newGame };

@@ -5,6 +5,11 @@ var L = window.NeonLogic;
 var DEFAULT_LANG = '__DEFAULT_LANG__'; // build.py 替换：试玩版 zh，CrazyGames 版 en
 var $ = function (id) { return document.getElementById(id); };
 var params = new URLSearchParams(location.search);
+// ---------- 生图资产（make_art.py 切片内嵌，见 ART.md 风格圣经） ----------
+var ART = window.__ART || { bg: '', tiles: [], icons: {}, skins: {} };
+function iconImg(name, cls) { return '<img class="icimg ' + (cls || '') + '" src="' + (ART.icons[name] || '') + '" alt="">'; }
+function tileUrl(color) { return ART.tiles[(color - 1) % 8] || ''; }
+document.querySelectorAll('[data-icon]').forEach(function (el) { el.src = ART.icons[el.dataset.icon] || ''; });
 
 // ---------- i18n ----------
 var I18N = {
@@ -12,70 +17,70 @@ var I18N = {
     again:'再来一局', revive:'复活清3行', reviveShare:'分享复活 · 清3行', doubleCoins:'分享得双倍金币',
     skins:'皮肤', sound:'音效', vibrate:'震动', achievements:'成就', dailyTitle:'每日挑战',
     target:'达标线', signStreak:'连签', todayBest:'今日最佳', startDaily:'开始今日挑战',
-    nearMiss:'就差一块！', gameOver:'无路可放', newBest:'新纪录！🎉', dailyDone:'每日达标！🎉',
-    combo2:'双线连击 ×2!', combo3:'三线连击 ×3!', combo4:'四线爆发 ×5!', fever:'🔥 FEVER!',
+    nearMiss:'就差一块！', gameOver:'无路可放', newBest:'新纪录！', dailyDone:'每日达标！',
+    combo2:'双线连击 ×2!', combo3:'三线连击 ×3!', combo4:'四线爆发 ×5!', fever:'FEVER!',
     clearRow:'清一行', reroll:'换一批', rotate:'旋转', undo:'撤销',
-    tapRow:'👆 点一行清除', tapPiece:'👆 点一块旋转', notEnough:'🪙 不够啦', noUndo:'没有可撤销的',
+    tapRow:'点一行清除', tapPiece:'点一块旋转', notEnough:'金币不够啦', noUndo:'没有可撤销的',
     emptyRow:'这一行是空的，不扣币', rotateSame:'这块旋转后不变，不扣币',
-    shareOk:'奖励到账！🎁', shareCancel:'分享取消，未发奖', shareCap:'今日分享奖励已领完',
-    copied:'链接已复制，奖励到账！🎁', rescueHint:'💡 试试救援道具！', dailySub:'全球同一副牌，打到 600 分达标',
+    shareOk:'奖励到账！', shareCancel:'分享取消，未发奖', shareCap:'今日分享奖励已领完',
+    copied:'链接已复制，奖励到账！', rescueHint:'试试救援道具！', dailySub:'全球同一副牌，打到 600 分达标',
     achUnlock:'成就解锁', owned:'使用中', use:'使用', freeReroll:'分享免费换一批', locked:'未解锁',
-    dailyReward:'每日达标奖励', signReward:'连签奖励', today:'今日', doneMark:'✅ 已达标' },
+    dailyReward:'每日达标奖励', signReward:'连签奖励', today:'今日', doneMark:'已达标' },
   en: { logo:'Neon Blockfall', endless:'Endless', daily:'Daily', best:'BEST', streak:'STREAK', score:'Score',
     again:'Play Again', revive:'Revive · clear 3 rows', reviveShare:'Share to Revive · clear 3 rows', doubleCoins:'Share for 2× Coins',
     skins:'Skins', sound:'Sound', vibrate:'Vibration', achievements:'Achievements', dailyTitle:'Daily Challenge',
     target:'Target', signStreak:'Day Streak', todayBest:'Today Best', startDaily:"Start Today's Challenge",
-    nearMiss:'So close — one block away!', gameOver:'No moves left', newBest:'New Record! 🎉', dailyDone:'Daily Complete! 🎉',
-    combo2:'DOUBLE ×2!', combo3:'TRIPLE ×3!', combo4:'QUAD ×5!', fever:'🔥 FEVER!',
+    nearMiss:'So close — one block away!', gameOver:'No moves left', newBest:'New Record!', dailyDone:'Daily Complete!',
+    combo2:'DOUBLE ×2!', combo3:'TRIPLE ×3!', combo4:'QUAD ×5!', fever:'FEVER!',
     clearRow:'Clear Row', reroll:'New Set', rotate:'Rotate', undo:'Undo',
-    tapRow:'👆 Tap a row to clear', tapPiece:'👆 Tap a block to rotate', notEnough:'🪙 Not enough coins', noUndo:'Nothing to undo',
+    tapRow:'Tap a row to clear', tapPiece:'Tap a block to rotate', notEnough:'Not enough coins', noUndo:'Nothing to undo',
     emptyRow:'That row is empty — no coins charged', rotateSame:'Rotating this block changes nothing — no charge',
-    shareOk:'Reward claimed! 🎁', shareCancel:'Share cancelled — no reward', shareCap:'Daily share rewards used up',
-    copied:'Link copied — reward claimed! 🎁', rescueHint:'💡 Try a rescue tool!', dailySub:'Same deal for everyone today — reach 600',
+    shareOk:'Reward claimed!', shareCancel:'Share cancelled — no reward', shareCap:'Daily share rewards used up',
+    copied:'Link copied — reward claimed!', rescueHint:'Try a rescue tool!', dailySub:'Same deal for everyone today — reach 600',
     achUnlock:'Achievement', owned:'Equipped', use:'Equip', freeReroll:'Share for a free New Set', locked:'Locked',
-    dailyReward:'Daily reward', signReward:'Streak reward', today:'Today', doneMark:'✅ Done' }
+    dailyReward:'Daily reward', signReward:'Streak reward', today:'Today', doneMark:'Done' }
 };
 var lang = params.get('lang') || null;
 
 // ---------- 皮肤（12 套真切换：色板+背景+粒子形状） ----------
 var SKINS = [
-  { id:'neon',   zh:'霓虹', en:'Neon',   price:0,    shape:'square', wave:'sine', pitch:1, bg:'linear-gradient(160deg,#0b0b2a,#1b0f3a 55%,#0a2a3a)', colors:['#00e5ff','#ff2ea6','#ffe600','#00ff87','#ff6b00','#7c4dff','#00b0ff','#ff1744'] },
-  { id:'candy',  zh:'糖果', en:'Candy',  price:120,  shape:'circle', wave:'triangle', pitch:1.25, bg:'linear-gradient(160deg,#3a0f2e,#5c1440 55%,#2e1a5c)', colors:['#ff8fab','#ffb3c6','#ffd6a5','#fdffb6','#caffbf','#9bf6ff','#a0c4ff','#ffc6ff'] },
-  { id:'wood',   zh:'木纹', en:'Wood',   price:300,  shape:'chip', wave:'triangle', pitch:0.6,   bg:'linear-gradient(160deg,#241407,#3d2410 55%,#1c1206)', colors:['#c68b4e','#a9713a','#e0aa6e','#8a5a2b','#d9a05b','#b57e42','#96602f','#e8bc84'] },
-  { id:'ocean',  zh:'深海', en:'Ocean',  price:400,  shape:'drop', wave:'sine', pitch:0.8, bg:'linear-gradient(160deg,#02182b,#04304d 55%,#012a33)', colors:['#00c2ff','#0091ea','#00e5c0','#40c4ff','#18ffff','#2979ff','#64ffda','#00bfa5'] },
-  { id:'sunset', zh:'落日', en:'Sunset', price:500,  shape:'diamond', wave:'sawtooth', pitch:0.9, bg:'linear-gradient(160deg,#2b0a2e,#57153c 55%,#7a2a12)', colors:['#ff9e00','#ff6d00','#ff3d68','#ffea00','#ff8a65','#f50057','#ffb300','#ff5252'] },
-  { id:'forest', zh:'森林', en:'Forest', price:600,  shape:'chip', wave:'triangle', pitch:0.75,   bg:'linear-gradient(160deg,#071a0d,#12351c 55%,#0a2415)', colors:['#69f0ae','#00c853','#b2ff59','#64dd17','#aeea00','#00e676','#ccff90','#76ff03'] },
-  { id:'grape',  zh:'葡萄', en:'Grape',  price:800,  shape:'circle', wave:'sine', pitch:1.12, bg:'linear-gradient(160deg,#1a0533,#32065c 55%,#1e0a45)', colors:['#b388ff','#7c4dff','#ea80fc','#d500f9','#8c9eff','#651fff','#e040fb','#536dfe'] },
-  { id:'gold',   zh:'鎏金', en:'Gold',   price:1000, shape:'star', wave:'triangle', pitch:1.5, bg:'linear-gradient(160deg,#1c1402,#3a2a05 55%,#241a02)', colors:['#ffd700','#ffb300','#ffecb3','#ffca28','#ffe082','#f9a825','#fff176','#ff8f00'] },
-  { id:'ice',    zh:'冰晶', en:'Ice',    price:1200, shape:'diamond', wave:'sine', pitch:1.8, bg:'linear-gradient(160deg,#0a1e33,#123a5c 55%,#0d2b45)', colors:['#e1f5fe','#b3e5fc','#81d4fa','#4fc3f7','#e0f7fa','#b2ebf2','#80deea','#ffffff'] },
-  { id:'lava',   zh:'熔岩', en:'Lava',   price:1500, shape:'chip', wave:'sawtooth', pitch:0.5,   bg:'linear-gradient(160deg,#1a0500,#3d0d00 55%,#260800)', colors:['#ff3d00','#ff6e40','#ff9100','#dd2c00','#ffab40','#e65100','#ff5722','#bf360c'] },
-  { id:'mono',   zh:'极简', en:'Mono',   price:1800, shape:'square', wave:'square', pitch:0.9, bg:'linear-gradient(160deg,#101014,#1e1e26 55%,#141419)', colors:['#f5f5f5','#cfcfcf','#9e9e9e','#ffffff','#bdbdbd','#e0e0e0','#8d8d8d','#fafafa'] },
-  { id:'rainbow',zh:'彩虹', en:'Rainbow',price:2500, shape:'star', wave:'sine', pitch:1.33, bg:'linear-gradient(160deg,#14082e,#2a0f45 55%,#082a2e)', colors:['#ff1744','#ff9100','#ffea00','#00e676','#00b0ff','#7c4dff','#ff2ea6','#00e5c0'] }
+  { id:'neon',   zh:'霓虹', en:'Neon',   price:0,    shape:'square', wave:'sine', pitch:1, bg:'linear-gradient(160deg,#0b0b2a,#1b0f3a 55%,#0a2a3a)', colors:['#00e5ff','#ff2ea6','#ffe600','#00ff87','#ff6b00','#7c4dff','#00b0ff','#ff1744'], bgFilter:'none', tileFilter:'none' },
+  { id:'candy',  zh:'糖果', en:'Candy',  price:120,  shape:'circle', wave:'triangle', pitch:1.25, bg:'linear-gradient(160deg,#3a0f2e,#5c1440 55%,#2e1a5c)', colors:['#ff8fab','#ffb3c6','#ffd6a5','#fdffb6','#caffbf','#9bf6ff','#a0c4ff','#ffc6ff'], bgFilter:'hue-rotate(38deg) saturate(1.15) brightness(1.18)', tileFilter:'saturate(.55) brightness(1.28)' },
+  { id:'wood',   zh:'木纹', en:'Wood',   price:300,  shape:'chip', wave:'triangle', pitch:0.6,   bg:'linear-gradient(160deg,#241407,#3d2410 55%,#1c1206)', colors:['#c68b4e','#a9713a','#e0aa6e','#8a5a2b','#d9a05b','#b57e42','#96602f','#e8bc84'], bgFilter:'sepia(.85) hue-rotate(-18deg) saturate(1.1) brightness(.82)', tileFilter:'sepia(.9) saturate(.75) brightness(.92)' },
+  { id:'ocean',  zh:'深海', en:'Ocean',  price:400,  shape:'drop', wave:'sine', pitch:0.8, bg:'linear-gradient(160deg,#02182b,#04304d 55%,#012a33)', colors:['#00c2ff','#0091ea','#00e5c0','#40c4ff','#18ffff','#2979ff','#64ffda','#00bfa5'], bgFilter:'hue-rotate(18deg) saturate(1.1) brightness(.92)', tileFilter:'hue-rotate(12deg) saturate(.95)' },
+  { id:'sunset', zh:'落日', en:'Sunset', price:500,  shape:'diamond', wave:'sawtooth', pitch:0.9, bg:'linear-gradient(160deg,#2b0a2e,#57153c 55%,#7a2a12)', colors:['#ff9e00','#ff6d00','#ff3d68','#ffea00','#ff8a65','#f50057','#ffb300','#ff5252'], bgFilter:'hue-rotate(-52deg) saturate(1.25) brightness(1.02)', tileFilter:'hue-rotate(-38deg) saturate(1.1)' },
+  { id:'forest', zh:'森林', en:'Forest', price:600,  shape:'chip', wave:'triangle', pitch:0.75,   bg:'linear-gradient(160deg,#071a0d,#12351c 55%,#0a2415)', colors:['#69f0ae','#00c853','#b2ff59','#64dd17','#aeea00','#00e676','#ccff90','#76ff03'], bgFilter:'hue-rotate(72deg) saturate(1.05) brightness(.9)', tileFilter:'hue-rotate(58deg) saturate(.9)' },
+  { id:'grape',  zh:'葡萄', en:'Grape',  price:800,  shape:'circle', wave:'sine', pitch:1.12, bg:'linear-gradient(160deg,#1a0533,#32065c 55%,#1e0a45)', colors:['#b388ff','#7c4dff','#ea80fc','#d500f9','#8c9eff','#651fff','#e040fb','#536dfe'], bgFilter:'hue-rotate(42deg) saturate(1.2)', tileFilter:'hue-rotate(30deg) saturate(1.05)' },
+  { id:'gold',   zh:'鎏金', en:'Gold',   price:1000, shape:'star', wave:'triangle', pitch:1.5, bg:'linear-gradient(160deg,#1c1402,#3a2a05 55%,#241a02)', colors:['#ffd700','#ffb300','#ffecb3','#ffca28','#ffe082','#f9a825','#fff176','#ff8f00'], bgFilter:'sepia(.75) hue-rotate(2deg) saturate(1.5) brightness(.95)', tileFilter:'sepia(.85) saturate(1.6) brightness(1.05)' },
+  { id:'ice',    zh:'冰晶', en:'Ice',    price:1200, shape:'diamond', wave:'sine', pitch:1.8, bg:'linear-gradient(160deg,#0a1e33,#123a5c 55%,#0d2b45)', colors:['#e1f5fe','#b3e5fc','#81d4fa','#4fc3f7','#e0f7fa','#b2ebf2','#80deea','#ffffff'], bgFilter:'hue-rotate(8deg) saturate(.45) brightness(1.35)', tileFilter:'saturate(.3) brightness(1.45)' },
+  { id:'lava',   zh:'熔岩', en:'Lava',   price:1500, shape:'chip', wave:'sawtooth', pitch:0.5,   bg:'linear-gradient(160deg,#1a0500,#3d0d00 55%,#260800)', colors:['#ff3d00','#ff6e40','#ff9100','#dd2c00','#ffab40','#e65100','#ff5722','#bf360c'], bgFilter:'hue-rotate(-72deg) saturate(1.5) brightness(.8)', tileFilter:'hue-rotate(-52deg) saturate(1.35) brightness(.9)' },
+  { id:'mono',   zh:'极简', en:'Mono',   price:1800, shape:'square', wave:'square', pitch:0.9, bg:'linear-gradient(160deg,#101014,#1e1e26 55%,#141419)', colors:['#f5f5f5','#cfcfcf','#9e9e9e','#ffffff','#bdbdbd','#e0e0e0','#8d8d8d','#fafafa'], bgFilter:'grayscale(.92) brightness(.95)', tileFilter:'grayscale(.95) brightness(1.08)' },
+  { id:'rainbow',zh:'彩虹', en:'Rainbow',price:2500, shape:'star', wave:'sine', pitch:1.33, bg:'linear-gradient(160deg,#14082e,#2a0f45 55%,#082a2e)', colors:['#ff1744','#ff9100','#ffea00','#00e676','#00b0ff','#7c4dff','#ff2ea6','#00e5c0'], bgFilter:'hue-rotate(24deg) saturate(1.45) brightness(1.08)', tileFilter:'saturate(1.35) brightness(1.06)' }
 ];
 function skin() { return SKINS.filter(function (s) { return s.id === save.skin; })[0] || SKINS[0]; }
 
 // ---------- 成就（20 个真判定） ----------
 var ACH = [
-  { id:'firstClear', ic:'✨', zh:'第一次消除', en:'First Clear', reward:10, check:function (c) { return c.stats.totalClears >= 1; } },
-  { id:'multi2', ic:'💥', zh:'双线连击', en:'Double Line', reward:20, check:function (c) { return c.stats.maxMulti >= 2; } },
-  { id:'multi3', ic:'🌟', zh:'三线连击', en:'Triple Line', reward:40, check:function (c) { return c.stats.maxMulti >= 3; } },
-  { id:'multi4', ic:'👑', zh:'四线爆发', en:'Quad Burst', reward:100, check:function (c) { return c.stats.maxMulti >= 4; } },
-  { id:'fever1', ic:'🔥', zh:'首次 FEVER', en:'First Fever', reward:30, check:function (c) { return c.stats.totalFever >= 1; } },
-  { id:'score500', ic:'🎯', zh:'单局 500 分', en:'Score 500', reward:20, check:function (c) { return c.best >= 500; } },
-  { id:'score1000', ic:'🚀', zh:'单局 1000 分', en:'Score 1000', reward:50, check:function (c) { return c.best >= 1000; } },
-  { id:'score2500', ic:'🏅', zh:'单局 2500 分', en:'Score 2500', reward:120, check:function (c) { return c.best >= 2500; } },
-  { id:'score5000', ic:'💎', zh:'单局 5000 分', en:'Score 5000', reward:300, check:function (c) { return c.best >= 5000; } },
-  { id:'daily1', ic:'📅', zh:'每日挑战达标', en:'Daily Complete', reward:50, check:function (c) { return c.stats.dailyDoneCount >= 1; } },
-  { id:'sign3', ic:'🔥', zh:'连签 3 天', en:'3-Day Streak', reward:60, check:function (c) { return c.dailyStreak >= 3; } },
-  { id:'sign7', ic:'🌈', zh:'连签 7 天', en:'7-Day Streak', reward:200, check:function (c) { return c.dailyStreak >= 7; } },
-  { id:'revive1', ic:'💖', zh:'复活一次', en:'Revive Once', reward:20, check:function (c) { return c.stats.totalRevives >= 1; } },
-  { id:'lines100', ic:'🧱', zh:'累计消除 100 线', en:'100 Lines Total', reward:80, check:function (c) { return c.stats.totalLines >= 100; } },
-  { id:'skins3', ic:'🎨', zh:'拥有 3 套皮肤', en:'Own 3 Skins', reward:60, check:function (c) { return c.ownedSkins.length >= 3; } },
-  { id:'fever3', ic:'🌋', zh:'累计 3 次 FEVER', en:'3 Fevers Total', reward:80, check:function (c) { return c.stats.totalFever >= 3; } },
-  { id:'streak5', ic:'⚡', zh:'连击 5 连消', en:'5-Clear Streak', reward:90, check:function (c) { return (c.stats.maxStreak || 0) >= 5; } },
-  { id:'lines300', ic:'🏗️', zh:'累计消除 300 线', en:'300 Lines Total', reward:200, check:function (c) { return c.stats.totalLines >= 300; } },
-  { id:'daily3', ic:'🗓️', zh:'每日挑战达标 3 次', en:'Daily Complete ×3', reward:120, check:function (c) { return c.stats.dailyDoneCount >= 3; } },
-  { id:'skins6', ic:'👗', zh:'拥有 6 套皮肤', en:'Own 6 Skins', reward:150, check:function (c) { return c.ownedSkins.length >= 6; } }
+  { id:'firstClear', ic:'target', zh:'第一次消除', en:'First Clear', reward:10, check:function (c) { return c.stats.totalClears >= 1; } },
+  { id:'multi2', ic:'flame', zh:'双线连击', en:'Double Line', reward:20, check:function (c) { return c.stats.maxMulti >= 2; } },
+  { id:'multi3', ic:'trophy', zh:'三线连击', en:'Triple Line', reward:40, check:function (c) { return c.stats.maxMulti >= 3; } },
+  { id:'multi4', ic:'coin', zh:'四线爆发', en:'Quad Burst', reward:100, check:function (c) { return c.stats.maxMulti >= 4; } },
+  { id:'fever1', ic:'flame', zh:'首次 FEVER', en:'First Fever', reward:30, check:function (c) { return c.stats.totalFever >= 1; } },
+  { id:'score500', ic:'target', zh:'单局 500 分', en:'Score 500', reward:20, check:function (c) { return c.best >= 500; } },
+  { id:'score1000', ic:'play', zh:'单局 1000 分', en:'Score 1000', reward:50, check:function (c) { return c.best >= 1000; } },
+  { id:'score2500', ic:'trophy', zh:'单局 2500 分', en:'Score 2500', reward:120, check:function (c) { return c.best >= 2500; } },
+  { id:'score5000', ic:'gift', zh:'单局 5000 分', en:'Score 5000', reward:300, check:function (c) { return c.best >= 5000; } },
+  { id:'daily1', ic:'calendar', zh:'每日挑战达标', en:'Daily Complete', reward:50, check:function (c) { return c.stats.dailyDoneCount >= 1; } },
+  { id:'sign3', ic:'flame', zh:'连签 3 天', en:'3-Day Streak', reward:60, check:function (c) { return c.dailyStreak >= 3; } },
+  { id:'sign7', ic:'palette', zh:'连签 7 天', en:'7-Day Streak', reward:200, check:function (c) { return c.dailyStreak >= 7; } },
+  { id:'revive1', ic:'gift', zh:'复活一次', en:'Revive Once', reward:20, check:function (c) { return c.stats.totalRevives >= 1; } },
+  { id:'lines100', ic:'mascot', zh:'累计消除 100 线', en:'100 Lines Total', reward:80, check:function (c) { return c.stats.totalLines >= 100; } },
+  { id:'skins3', ic:'palette', zh:'拥有 3 套皮肤', en:'Own 3 Skins', reward:60, check:function (c) { return c.ownedSkins.length >= 3; } },
+  { id:'fever3', ic:'flame', zh:'累计 3 次 FEVER', en:'3 Fevers Total', reward:80, check:function (c) { return c.stats.totalFever >= 3; } },
+  { id:'streak5', ic:'refresh', zh:'连击 5 连消', en:'5-Clear Streak', reward:90, check:function (c) { return (c.stats.maxStreak || 0) >= 5; } },
+  { id:'lines300', ic:'trophy', zh:'累计消除 300 线', en:'300 Lines Total', reward:200, check:function (c) { return c.stats.totalLines >= 300; } },
+  { id:'daily3', ic:'calendar', zh:'每日挑战达标 3 次', en:'Daily Complete ×3', reward:120, check:function (c) { return c.stats.dailyDoneCount >= 3; } },
+  { id:'skins6', ic:'palette', zh:'拥有 6 套皮肤', en:'Own 6 Skins', reward:150, check:function (c) { return c.ownedSkins.length >= 6; } }
 ];
 
 // ---------- 存档 ----------
@@ -253,11 +258,18 @@ for (var s = 0; s < 3; s++) {
 function cellSize() { return boardEl.clientWidth / 8; }
 function renderBoard(preview) {
   var sk = skin();
-  $('bg').style.background = sk.bg;
+  var bgEl = $('bg');
+  bgEl.style.backgroundImage = 'url(' + ART.bg + ')';
+  bgEl.style.filter = sk.bgFilter || 'none';
+  boardEl.style.backgroundImage = 'linear-gradient(rgba(8,8,28,.66),rgba(8,8,28,.78)),url(' + ART.bg + ')';
+  boardEl.style.filter = '';
+  document.body.dataset.skin = sk.id;
   for (var i = 0; i < 64; i++) {
     var el = cellEls[i], v = state.board[i];
     el.className = 'cell' + (v ? ' filled' : '');
-    el.style.background = v ? sk.colors[(v - 1) % 8] : '';
+    el.style.backgroundColor = v ? sk.colors[(v - 1) % 8] : '';
+    el.style.backgroundImage = 'url(' + tileUrl(v || 7) + ')';
+    el.style.filter = v ? (sk.tileFilter || '') : 'brightness(.16) saturate(.35)';
     el.style.boxShadow = v && sk.id === 'neon' ? '0 0 9px ' + sk.colors[(v - 1) % 8] + ',inset 0 -3px 0 rgba(0,0,0,.28),inset 0 2px 0 rgba(255,255,255,.35)' : '';
   }
   boardEl.classList.toggle('fever', !!state.fever);
@@ -270,7 +282,7 @@ function applyPreview(pv) {
     var cx = pv.x + c[0], cy = pv.y + c[1];
     if (cx < 0 || cy < 0 || cx >= 8 || cy >= 8) return;
     var el = cellEls[cy * 8 + cx];
-    if (pv.valid) { el.classList.add('preview'); el.style.background = sk.colors[(pv.color - 1) % 8]; }
+    if (pv.valid) { el.classList.add('preview'); el.style.backgroundColor = sk.colors[(pv.color - 1) % 8]; el.style.backgroundImage = 'url(' + tileUrl(pv.color) + ')'; el.style.filter = sk.tileFilter || ''; }
     else el.classList.add('previewBad');
   });
   if (pv.valid) {
@@ -289,9 +301,11 @@ function miniGrid(piece, color, unit) {
     var cell = document.createElement('div');
     cell.style.width = unit + 'px'; cell.style.height = unit + 'px';
     if (filled[x + ',' + y]) {
-      cell.style.background = sk.colors[(color - 1) % 8];
+      cell.style.backgroundColor = sk.colors[(color - 1) % 8];
+      cell.style.backgroundImage = 'url(' + tileUrl(color) + ')';
+      cell.style.backgroundSize = 'cover'; cell.style.filter = sk.tileFilter || '';
       if (sk.id === 'neon') cell.style.boxShadow = '0 0 8px ' + sk.colors[(color - 1) % 8];
-    } else { cell.style.background = 'transparent'; cell.style.boxShadow = 'none'; }
+    } else { cell.style.background = 'transparent'; cell.style.boxShadow = 'none'; cell.style.filter = ''; }
     g.appendChild(cell);
   }
   return g;
@@ -310,22 +324,22 @@ function renderHUD() {
   $('score').textContent = state.score;
   $('best').textContent = Math.max(save.best, state.score);
   $('coins').textContent = save.coins;
-  $('streak').textContent = state.fever ? '🔥×2' : (state.streak > 0 ? '🔥' + state.streak : '—');
+  $('streak').innerHTML = state.fever ? iconImg('flame') + '×2' : (state.streak > 0 ? iconImg('flame') + state.streak : '—');
   $('modeEndless').classList.toggle('on', state.mode === 'endless');
   $('modeDaily').classList.toggle('on', state.mode === 'daily');
   if (state.mode === 'daily') {
     var done = save.lastDailyDone === todayStr();
-    $('dailyInfo').textContent = '🎯 ' + state.score + '/' + DAILY_TARGET + (done ? ' ' + t('doneMark') : '') +
-      (save.dailyStreak ? ' · ' + save.dailyStreak + '🔥' : '');
+    $('dailyInfo').innerHTML = iconImg('target', 'sm') + ' ' + state.score + '/' + DAILY_TARGET + (done ? ' ' + t('doneMark') : '') +
+      (save.dailyStreak ? ' · ' + iconImg('flame', 'sm') + save.dailyStreak : '');
   } else $('dailyInfo').textContent = '';
-  $('btnDaily').innerHTML = '📅' + (save.lastDailyDone !== todayStr() ? '<span class="dot"></span>' : '');
+  $('btnDaily').innerHTML = iconImg('calendar') + (save.lastDailyDone !== todayStr() ? '<span class="dot"></span>' : '');
   renderProps();
 }
 var PROPS = [
-  { id: 'clearRow', ic: '🧹', key: 'clearRow' },
-  { id: 'reroll', ic: '🔄', key: 'reroll' },
-  { id: 'rotate', ic: '⟳', key: 'rotate' },
-  { id: 'undo', ic: '↩️', key: 'undo' }
+  { id: 'clearRow', ic: 'broom', key: 'clearRow' },
+  { id: 'reroll', ic: 'refresh', key: 'reroll' },
+  { id: 'rotate', ic: 'rotate', key: 'rotate' },
+  { id: 'undo', ic: 'undo', key: 'undo' }
 ];
 function renderProps() {
   var wrap = $('props');
@@ -334,13 +348,13 @@ function renderProps() {
     var b = document.createElement('button');
     b.className = 'prop' + (armedProp === p.id ? ' armed' : '');
     b.id = 'prop-' + p.id;
-    b.innerHTML = '<span class="ic">' + p.ic + '</span>' + t(p.key) + ' <span class="cost">🪙' + PROP_COST[p.id] + '</span>';
+    b.innerHTML = '<span class="ic"><img src="' + ART.icons[p.ic] + '" alt=""></span><span class="nm">' + t(p.key) + '</span><span class="cost">' + iconImg('coin') + PROP_COST[p.id] + '</span>';
     b.addEventListener('click', function () { useProp(p.id); });
     wrap.appendChild(b);
   });
   var share = document.createElement('button');
   share.className = 'prop'; share.id = 'prop-share';
-  share.innerHTML = '<span class="ic">🎁</span>' + t('reroll') + ' <span class="cost">📤</span>';
+  share.innerHTML = '<span class="ic"><img src="' + ART.icons.gift + '" alt=""></span><span class="nm">' + t('reroll') + '</span><span class="cost">' + iconImg('share') + '</span>';
   share.title = t('freeReroll');
   share.addEventListener('click', function () { shareReward('reroll'); });
   wrap.appendChild(share);
@@ -352,7 +366,7 @@ function applyI18n() {
   $('bestLbl').textContent = t('best');
   $('streakLbl').textContent = t('streak');
   $('btnLang').textContent = lang === 'zh' ? 'EN' : '中文';
-  $('btnSound').textContent = save.sound ? '🔊' : '🔇';
+  $('btnSound').innerHTML = iconImg(save.sound ? 'speaker' : 'mute');
   document.querySelectorAll('[data-i18n]').forEach(function (el) { el.textContent = t(el.dataset.i18n); });
 }
 

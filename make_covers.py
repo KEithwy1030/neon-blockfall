@@ -15,14 +15,14 @@ SETUP = """() => {
   for (let x = 0; x < 8; x++) { if (x !== 5) s.board[6 * 8 + x] = 1 + (x % 8); if (x !== 5) s.board[7 * 8 + x] = 1 + ((x + 3) % 8); }
   s.score = 1280; s.streak = 3; s.fever = true;
   document.getElementById('score').textContent = '1280';
-  document.getElementById('streak').textContent = '🔥×2';
+  document.getElementById('streak').textContent = '×2';
   const banner = document.getElementById('banner');
-  banner.querySelector('span').textContent = '🔥 FEVER!';
+  banner.querySelector('span').textContent = 'FEVER!';
   banner.querySelector('span').style.color = '#ff9100';
   banner.classList.add('show');
   banner.querySelector('span').style.opacity = '1';
   banner.querySelector('span').style.transform = 'scale(1)';
-  document.getElementById('btnLang').click();document.getElementById('btnLang').click();document.getElementById('score').textContent='1280';document.getElementById('streak').textContent='🔥×2';const b2=document.getElementById('banner');b2.querySelector('span').textContent='🔥 FEVER!';b2.querySelector('span').style.color='#ff9100';b2.querySelector('span').style.opacity='1';b2.querySelector('span').style.transform='scale(1)';
+  document.getElementById('btnLang').click();document.getElementById('btnLang').click();document.getElementById('score').textContent='1280';document.getElementById('streak').textContent='×2';const b2=document.getElementById('banner');b2.querySelector('span').textContent='FEVER!';b2.querySelector('span').style.color='#ff9100';b2.querySelector('span').style.opacity='1';b2.querySelector('span').style.transform='scale(1)';
 }"""
 
 with sync_playwright() as pw:

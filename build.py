@@ -15,6 +15,8 @@ def build(default_lang, out_rel):
     html = html.replace("/*__LOGIC__*/", read("src/logic.js"))
     ui = read("src/ui.js") + "\n" + read("src/ui2.js")
     ui = ui.replace("'__DEFAULT_LANG__'", "'%s'" % default_lang)
+    art = read("assets/art.json")
+    html = html.replace("/*__ART__*/", "window.__ART=" + art + ";")
     html = html.replace("/*__UI__*/", ui)
     out = os.path.join(ROOT, out_rel)
     os.makedirs(os.path.dirname(out), exist_ok=True)
